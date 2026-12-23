@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import Logo from './Logo.jsx';
 import Icon from './Icon.jsx';
@@ -9,8 +10,18 @@ export default function SiteFooter() {
   const about = LINKS.about || '/#about';
   // Only finished pages are linked. Drafts stay reachable by URL in local dev (see data/legal.js).
   const legal = LEGAL_PAGES.filter(isPublished);
+  // Columns rise in once the footer scrolls into view.
+  const ref = useRef(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return undefined;
+    if (!('IntersectionObserver' in window)) { el.classList.add('in'); return undefined; }
+    const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { el.classList.add('in'); io.disconnect(); } }, { threshold: 0.15 });
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
   return (
-    <footer className="footer">
+    <footer className="footer footer-anim" ref={ref}>
       <div className="container">
         <div className="footer-grid">
           <div>

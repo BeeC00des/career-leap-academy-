@@ -159,7 +159,7 @@ export default function Waitlist({ type = 'waitlist' }) {
         {isInfo && (
           <ol className="next-steps">
             <li className="muted-h">What happens next</li>
-            {NEXT_STEPS.map((t, i) => <li key={t}><span>{i + 1}</span>{t}</li>)}
+            {NEXT_STEPS.map((t, i) => <li key={t} style={{ '--i': i }}><span>{i + 1}</span>{t}</li>)}
           </ol>
         )}
         <Link to="/" className="btn btn-primary btn-block">Back to website</Link>
@@ -172,7 +172,7 @@ export default function Waitlist({ type = 'waitlist' }) {
 
   return (
     <AuthLayout title={c.side} text={c.sideText} {...(isInfo ? { agenda: AGENDA, variant: 'info' } : { points: POINTS })}>
-      {isInfo && <span className="eyebrow-pill"><Icon name="calendar" size={14} /> Info Session</span>}
+      {isInfo && <span className="eyebrow-pill"><span className="pulse-dot" aria-hidden="true" /><Icon name="calendar" size={14} /> Info Session</span>}
       <h1>{c.h1}</h1>
       <p className="sub">{c.sub}</p>
       <form className="form" onSubmit={onSubmit} noValidate>
