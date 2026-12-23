@@ -1,387 +1,456 @@
-# CareerLeap V1 — New UI & Functionality
+# CareerLeap Academy — New UI & Functionality
 
-A rebuild of [career-leap.academy](https://www.career-leap.academy/) as a **MERN** application (MongoDB, Express, React, Node). It includes:
+The CareerLeap Academy website, rebuilt as a **MERN** application (MongoDB, Express, React, Node).
 
-- A marketing **landing page** using the content from the current site.
-- **Authentication**: register, log in, log out, forgot password and reset password.
-- A participant **dashboard**.
+CareerLeap is a workplace-simulation and career development academy. The site's job right now is to explain the programme and collect interest while applications are closed:
+
+| Part | Status | What it is |
+|---|---|---|
+| **Homepage** | Live | Marketing page built from the locked homepage content (§6) |
+| **Waitlist & Info Session forms** | Live | Every call to action leads here. Submissions are saved in MongoDB (§7) |
+| **Participant web app** | Parked | Accounts, login, password reset and a dashboard. Kept in the code, switched off until launch (§8) |
+
+**Live URLs**
+
+| | URL |
+|---|---|
+| Website (Vercel) | https://career-leap-academy.vercel.app |
+| API (Render) | https://careerleap-api-rvc2.onrender.com (health check: `/api/health`) |
+| Code (GitHub) | https://github.com/BeeC00des/career-leap-academy- |
+
+Status: 23 December 2026. The new homepage and waitlist are committed locally but not yet pushed, so the live site still shows the previous homepage until the next push.
 
 ---
 
-## 1. Quick start
+## Contents
+
+1. [Quick start (local)](#1-quick-start-local)
+2. [Deployment](#2-deployment)
+3. [Environment variables](#3-environment-variables)
+4. [Architecture](#4-architecture)
+5. [Routes and API](#5-routes-and-api)
+6. [Homepage](#6-homepage)
+7. [Waitlist and Info Session](#7-waitlist-and-info-session)
+8. [Participant web app (parked)](#8-participant-web-app-parked)
+9. [Data model](#9-data-model)
+10. [Security](#10-security)
+11. [Design system](#11-design-system)
+12. [Testing done](#12-testing-done)
+13. [Open items and next steps](#13-open-items-and-next-steps)
+
+---
+
+## 1. Quick start (local)
 
 ```bash
 # from the project root
-npm run install:all        # installs root, server and client dependencies
-cp server/.env.example server/.env   # optional in development
-npm run dev                # API on :5000 and React on :5173
+npm run install:all                  # installs root, server and client dependencies
+cp server/.env.example server/.env   # then fill in what you need (see §3)
+npm run dev                          # API on :5000, website on :5173
 ```
 
-Open **http://localhost:5173**.
+Open **http://localhost:5173**. The forms are at `/waitlist` and `/info-session`.
 
-- **No MongoDB installed?** Leave `MONGO_URI` empty. In development the API starts an **in-memory MongoDB** automatically. The data resets every time the server restarts.
-- **No SMTP configured?** Password-reset links are printed in the server console. The Forgot Password page also shows an "open the reset link" shortcut, in development only.
+- **Database:** with `MONGO_URI` set in `server/.env`, local runs use Atlas. Point it at the `careerleap-dev` database so testing never touches real sign-ups. With `MONGO_URI` empty, the API starts a throwaway in-memory MongoDB that is wiped on every restart.
+- **The parked app locally:** add `APP_ENABLED=true` to `server/.env` and `VITE_APP_ENABLED=true` to `client/.env`, then restart `npm run dev`.
+- **Email:** without SMTP settings, emails are printed in the server console instead of being sent.
 
-### Production (Vercel + Render + MongoDB Atlas)
-
-```
-Browser ──► Vercel (client/dist)  ──/api/* rewrite──►  Render (server/)  ──►  MongoDB Atlas
-```
-
-Vercel forwards `/api/*` to Render ([client/vercel.json](client/vercel.json)), so the browser only ever talks to the Vercel domain. The auth cookie stays first-party, and no CORS setup is needed.
-
-1. **MongoDB Atlas:** create a cluster and a database user. Under Network Access allow `0.0.0.0/0`, because Render's free plan has no fixed outbound IPs. Copy the `mongodb+srv://…/careerleap` connection string.
-2. **Render:** push the repo to GitHub, then choose New → Blueprint and select the repo. This reads [render.yaml](render.yaml).
-   - When asked, fill in `MONGO_URI`, `CLIENT_URL` (your Vercel URL) and the `SMTP_*` values.
-   - `JWT_SECRET` is generated automatically.
-3. **Vercel:** create a new project with Root Directory `client`. The framework is detected as Vite.
-   - If your Render URL isn't `https://careerleap-api-rvc2.onrender.com`, edit the destination in `client/vercel.json`.
-4. Set `CLIENT_URL` on Render to the final Vercel domain. Password-reset emails link to it.
-
-**Notes:**
-
-- In production `MONGO_URI` and `JWT_SECRET` are required, and the server refuses to start without them.
-- `TRUST_PROXY=2` (Vercel plus Render's load balancer) makes `req.ip` the real visitor, so the login rate limiter counts per user.
-- Single-host alternative: run `npm run build` and then `npm start`. Express serves `client/dist` itself when it exists.
+`server/api.http` contains ready-made API requests for the VS Code REST Client extension.
 
 ---
 
-## 2. Architecture
+## 2. Deployment
 
 ```
-┌──────────────────────────── Browser ────────────────────────────┐
-│  React 18 SPA (Vite) + React Router                             │
-│  AuthContext ──► api.js (fetch, credentials: 'include')         │
-└───────────────────────────────┬─────────────────────────────────┘
-                                │  /api/*  (same origin; Vite proxy in dev)
-                                │  JWT in httpOnly cookie "cl_token"
-┌───────────────────────────────▼─────────────────────────────────┐
-│  Express 4 (Node 20+)                                           │
-│  helmet · express.json · cookie-parser · express-rate-limit     │
-│  /api/auth/*       routes/auth.js                               │
-│  /api/dashboard/*  routes/dashboard.js  (requireAuth)           │
-│  prod: serves client/dist + SPA fallback                        │
-└───────────────────────────────┬─────────────────────────────────┘
-                                │ Mongoose 8
-┌───────────────────────────────▼─────────────────────────────────┐
-│  MongoDB (Atlas / local) — or mongodb-memory-server in dev      │
-│  users collection (embedded tasks + weeklyHours)                │
-└─────────────────────────────────────────────────────────────────┘
-                 Nodemailer → SMTP (password-reset emails)
+Browser ──► Vercel (React site)  ──/api/* rewrite──►  Render (Express API)  ──►  MongoDB Atlas
+```
+
+The browser only ever talks to the Vercel domain. Vercel forwards `/api/*` to Render ([client/vercel.json](client/vercel.json)), so there is no CORS setup and login cookies stay first-party.
+
+**Deploying a change:** push to `main` on GitHub. Vercel rebuilds the website and Render redeploys the API automatically, usually within 1–3 minutes.
+
+**First-time setup** (already done; kept for reference):
+
+1. **MongoDB Atlas** (project "Career-leap-v2", `cluster0.2l0xdeq.mongodb.net`):
+   - Database user `career-leap`.
+   - Network Access allows `0.0.0.0/0`, because Render's free plan has no fixed IP.
+   - Databases: `careerleap` for the live site, `careerleap-dev` for local development.
+2. **Render:** New → Blueprint, pointing at the repo. It reads [render.yaml](render.yaml), which creates the `careerleap-api` service and generates `JWT_SECRET`. Fill in the remaining variables in the dashboard (§3).
+3. **Vercel:** import the repo with Root Directory `client`; Vite is detected automatically. If the Render URL ever changes, update the destination in `client/vercel.json`.
+
+**Things to know:**
+
+- **Cold starts:** Render's free plan sleeps after 15 minutes without traffic, so the first request afterwards takes 30–50 seconds. Render's paid Starter plan (about $7/month) avoids this.
+- **Backups:** the free Atlas tier has no backups.
+- **Single-host alternative:** `npm run build` then `npm start` makes Express serve the built website itself, with no Vercel needed.
+
+---
+
+## 3. Environment variables
+
+Secrets live only in `server/.env` (git-ignored) and in the Render and Vercel dashboards. Never commit them; `server/.env.example` is the template.
+
+**Server** (`server/.env` locally, Render → Environment in production):
+
+| Variable | Required | Purpose |
+|---|---|---|
+| `MONGO_URI` | Production | Atlas connection string. Ends in `/careerleap` in production and `/careerleap-dev` locally. Paste only the string: no `MONGO_URI=` prefix and no quotes |
+| `JWT_SECRET` | Production | Signs login sessions. Generated by Render |
+| `NODE_ENV` | — | `production` on Render |
+| `CLIENT_URL` | Recommended | The website's address, used in password-reset links: `https://career-leap-academy.vercel.app` |
+| `APP_ENABLED` | — | `true` turns on the parked participant app's API. Default: off |
+| `TRUST_PROXY` | — | Number of proxies in front of the API: `2` on Render (Vercel + Render), `1` locally. Lets rate limits see each visitor's real IP |
+| `JWT_EXPIRES_IN` | — | Session length. Default `7d` |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM` | — | Outgoing email. Not set up yet |
+
+**Client** (Vercel → Settings → Environment Variables, or `client/.env`):
+
+| Variable | Purpose |
+|---|---|
+| `VITE_APP_ENABLED` | `true` shows the parked app's pages and the header's Log in link. Read at build time, so redeploy after changing it |
+
+---
+
+## 4. Architecture
+
+```
+┌──────────────────────────── Browser ─────────────────────────────┐
+│  React 18 single-page app (Vite) + React Router                  │
+│  Homepage · Waitlist form · [parked: auth pages + dashboard]     │
+│  api.js → fetch('/api/…', { credentials: 'include' })            │
+└────────────────────────────────┬─────────────────────────────────┘
+                                 │  /api/*  (Vite proxy locally, Vercel rewrite live)
+┌────────────────────────────────▼─────────────────────────────────┐
+│  Express 4 on Node 22                                            │
+│  helmet · JSON body limit · cookie-parser · rate limits          │
+│  /api/health                                                     │
+│  /api/waitlist      routes/waitlist.js        (always on)        │
+│  /api/auth/*        routes/auth.js            (APP_ENABLED only) │
+│  /api/dashboard/*   routes/dashboard.js       (APP_ENABLED only) │
+└────────────────────────────────┬─────────────────────────────────┘
+                                 │ Mongoose 8
+┌────────────────────────────────▼─────────────────────────────────┐
+│  MongoDB Atlas: waitlistentries · users                          │
+│  (in-memory MongoDB locally when MONGO_URI is empty)             │
+└──────────────────────────────────────────────────────────────────┘
+                 Nodemailer → SMTP (not configured yet)
 ```
 
 ### Folder structure
 
 ```
 Career-leap-V1/
-├── package.json                 # root scripts (dev runs both apps with concurrently)
-├── New UI and functionality.md  # this document
+├── package.json                   # root scripts: dev runs API + website together
+├── render.yaml                    # Render service definition
+├── New UI and functionality.md    # this document
 ├── server/
-│   ├── .env.example
-│   ├── package.json
+│   ├── .env.example               # template for server/.env
+│   ├── api.http                   # example API requests
 │   └── src/
-│       ├── index.js             # app bootstrap, middleware, error handler, static hosting
-│       ├── config/db.js         # Mongo connection (+ in-memory fallback in dev)
-│       ├── models/User.js       # schema, bcrypt hashing, reset-token helpers, TRACKS
-│       ├── middleware/auth.js   # signToken, cookie options, requireAuth
-│       ├── routes/auth.js       # register / login / logout / me / forgot / reset
-│       ├── routes/dashboard.js  # dashboard payload, toggle task, log hours
+│       ├── index.js               # bootstrap, middleware, APP_ENABLED switch, error handler
+│       ├── config/db.js           # Mongo connection, MONGO_URI clean-up, in-memory fallback
+│       ├── models/
+│       │   ├── WaitlistEntry.js   # waitlist + info-session requests
+│       │   └── User.js            # participant accounts (parked app), TRACKS
+│       ├── routes/
+│       │   ├── waitlist.js        # POST /api/waitlist
+│       │   ├── auth.js            # register, login, logout, me, forgot, reset (parked)
+│       │   └── dashboard.js       # dashboard data, tasks, hours (parked)
+│       ├── middleware/auth.js     # session cookie + requireAuth (parked)
 │       └── utils/
-│           ├── email.js         # Nodemailer (console fallback)
-│           └── seed.js          # starter tasks per track for new users
+│           ├── validateEmail.js   # email format + "can this domain receive mail?" check
+│           ├── email.js           # Nodemailer, with console fallback
+│           └── seed.js            # starter dashboard data per track (parked)
 └── client/
-    ├── index.html               # Inter font, favicon, meta
-    ├── vite.config.js           # /api proxy → :5000
+    ├── index.html                 # page title, meta description, Inter font, favicon
+    ├── vercel.json                # /api rewrite to Render + SPA fallback
+    ├── vite.config.js             # local /api proxy to :5000
     └── src/
-        ├── main.jsx             # BrowserRouter + AuthProvider
-        ├── App.jsx              # route table
-        ├── api.js               # fetch wrapper (throws Error with server message)
-        ├── styles.css           # the whole design system (tokens + components)
+        ├── config.js              # APP_ENABLED flag (from VITE_APP_ENABLED)
+        ├── App.jsx                # route table
+        ├── api.js                 # fetch wrapper
+        ├── styles.css             # the whole design system
+        ├── data/content.js        # ALL homepage copy, links and socials
         ├── context/AuthContext.jsx
-        ├── data/content.js      # marketing copy (tracks, steps, testimonials…)
-        ├── components/
-        │   ├── RouteGuards.jsx  # ProtectedRoute / GuestRoute
-        │   ├── AuthLayout.jsx   # split-screen auth shell
-        │   ├── FormBits.jsx     # PasswordInput, PasswordMeter, Alert, SubmitButton
-        │   ├── Icon.jsx         # inline SVG icon set
-        │   └── Logo.jsx
+        ├── components/            # AuthLayout, FormBits, Icon, Logo, RouteGuards
         └── pages/
-            ├── Landing.jsx
-            ├── Login.jsx
-            ├── Register.jsx
-            ├── ForgotPassword.jsx
-            ├── ResetPassword.jsx
-            └── Dashboard.jsx
+            ├── Landing.jsx        # homepage
+            ├── Waitlist.jsx       # waitlist + info-session form
+            └── Login, Register, ForgotPassword, ResetPassword, Dashboard (parked)
 ```
 
-### Routes (client)
-
-| Path | Access | Page |
-|---|---|---|
-| `/` | public | Landing page |
-| `/waitlist` | public | Join the Waitlist form. Accepts `?track=` and `?source=` |
-| `/info-session` | public | Same form in "Request an Info Session" mode |
-| `/login` | guests only | Log in (redirects to `/dashboard` if already signed in) |
-| `/register` | guests only | Create account. Accepts `?email=` and `?track=` from landing CTAs |
-| `/forgot-password` | guests only | Request a reset link |
-| `/reset-password?token=…` | public | Set a new password |
-| `/dashboard` | signed-in only | Participant dashboard (redirects to `/login`, then returns here) |
-| `*` | — | Redirects to `/` |
-
-**The participant web app is switched off for now.** It is kept in the codebase for launch, behind one flag on each side:
-
-| Where | Flag | Off (default) | On |
-|---|---|---|---|
-| Client (Vercel env or `client/.env`) | `VITE_APP_ENABLED=true` | `/login`, `/register`, `/forgot-password`, `/reset-password` and `/dashboard` are not registered, the header shows no Log in link, and `/register` redirects to `/waitlist` | All routes above work and the header shows Log in |
-| Server (Render env or `server/.env`) | `APP_ENABLED=true` | `/api/auth/*` and `/api/dashboard/*` return 404 | Auth and dashboard API mounted |
-
-Turn both on together. `VITE_` variables are read at build time, so redeploy Vercel after changing it.
-
 ---
 
-## 3. API reference
+## 5. Routes and API
 
-All responses are JSON. Errors have the shape `{ "message": "…" }`.
+### Website routes
 
-### Auth: `/api/auth`
+| Path | Shows | Available |
+|---|---|---|
+| `/` | Homepage | Always |
+| `/waitlist` | Join the Waitlist form. Accepts `?track=<id>` and `?source=<button>` | Always |
+| `/info-session` | Request an Info Session form | Always |
+| `/login`, `/register`, `/forgot-password`, `/reset-password`, `/dashboard` | Participant app | Only with `VITE_APP_ENABLED=true`. While parked, `/register` redirects to `/waitlist` |
+| Anything else | Redirects to `/` | — |
+
+### API
+
+All responses are JSON. Errors look like `{ "message": "…" }`, written to be shown to the visitor as-is.
+
+**Always on**
 
 | Method | Endpoint | Body | Result |
 |---|---|---|---|
-| POST | `/register` | `name, email, password (8+), track?` | 201 `{ user }` and sets the session cookie. 409 if the email is taken |
-| POST | `/login` | `email, password` | `{ user }` and sets the cookie. 401 `Incorrect email or password` |
-| POST | `/logout` | — | Clears the cookie |
-| GET | `/me` | — | `{ user }` or 401. Used to restore the session on page load |
-| POST | `/forgot-password` | `email` | Always returns the same generic message. In dev without SMTP it also returns `devResetUrl` |
-| POST | `/reset-password` | `token, password` | Sets the new password and clears the token. 400 if the token is invalid or expired |
+| GET | `/api/health` | — | `{ ok: true }` |
+| POST | `/api/waitlist` | `type` (`waitlist` or `info-session`), `name`, `email`, `consent: true`, optional `track`, `situation`, `message`, `source` | 201 `{ ok: true }`. 400 for a missing name, a bad email or no consent. 429 when rate-limited |
 
-`track` is one of `data | it | product | marketing`.
+**Parked** (only with `APP_ENABLED=true`; otherwise 404)
 
-### Dashboard: `/api/dashboard` (authentication required)
+| Method | Endpoint | Purpose |
+|---|---|---|
+| POST | `/api/auth/register` | Create an account and sign in. 409 if the email exists |
+| POST | `/api/auth/login` | Sign in. 401 `Incorrect email or password` |
+| POST | `/api/auth/logout` | Sign out |
+| GET | `/api/auth/me` | Current user, or 401 |
+| POST | `/api/auth/forgot-password` | Email a reset link. Always returns the same message |
+| POST | `/api/auth/reset-password` | Set a new password from a reset link |
+| GET | `/api/dashboard` | Everything the dashboard shows |
+| PATCH | `/api/dashboard/tasks/:id` | Tick or untick a task |
+| POST | `/api/dashboard/hours` | Log hours for the current week |
 
-| Method | Endpoint | Body | Result |
+Track ids everywhere: `data`, `it`, `product`, `marketing`.
+
+---
+
+## 6. Homepage
+
+### Source of truth
+
+The copy comes from **"CareerLeap Academy — Homepage Final Locked Content"** and is used word for word. Any change needed for a technical reason must be flagged before publishing.
+
+All text, links and social accounts live in **`client/src/data/content.js`**, so most content changes don't touch the page code. Layout is in `client/src/pages/Landing.jsx`.
+
+### Sections
+
+| # | Section | Anchor | Notes |
 |---|---|---|---|
-| GET | `/` | — | `{ user, program, stats, weeklyHours, tasks, teamLead, events, milestones }` |
-| PATCH | `/tasks/:id` | `done?: boolean` | Toggles or sets a task. Returns `{ task }` |
-| POST | `/hours` | `hours (0–60)` | Adds hours to the current week. Returns `{ weeklyHours }` |
+| 1 | Header | — | How It Works · Career Tracks · Stories · About, plus one CTA: **Join the Waitlist**. Log in appears only when the app is enabled |
+| 2 | Hero | — | "Practise professional work through workplace simulation. Build evidence you can explain." CTAs: Join the Waitlist and Explore Career Tracks. The visual shows a Junior Data Analyst's KPI dashboard draft moving through Brief received → Task in progress → Submit for review → Feedback received → Improve |
+| 3 | Career Gap | `#about` | "Knowing the skill is only part of the story." Editorial layout, no card grid. The About link points here until an About page exists |
+| 4 | How it works | `#how` | Start · Work · Review · Prove, then Do → Review → Improve |
+| 5 | Career Tracks | `#tracks` | Four cards (2×2) with a purpose line and short tags. **View Track** opens the waitlist with that track pre-selected, because there are no track pages yet |
+| 6 | Why CareerLeap is different | `#why` | Workplace simulation (emphasised as the core idea), Connected teamwork, Feedback and iteration, Career evidence. Statement: "Work you can explain, not simply list." |
+| 7 | First Pilot | `#pilot` | 5 joined · 3 completed · 2 withdrew, shown as plain numbers. **Read the Pilot Story** appears once its link is set |
+| 8 | Participant stories | `#stories` | Prince and Deborah only. Initials until approved photos are added |
+| 9 | Final CTA | — | Join the Waitlist and Request an Info Session |
+| 10 | Footer | — | Brand blurb, then Explore, CareerLeap and Legal link columns, and social icons |
 
-### Waitlist: `/api/waitlist` (always on)
+### Content rules
 
-| Method | Endpoint | Body | Result |
-|---|---|---|---|
-| POST | `/` | `type ('waitlist' \| 'info-session'), name, email, track?, situation?, message?, consent: true, source?` | 201 `{ ok: true }`. 400 with a readable message for a missing name, an invalid or undeliverable email, or no consent |
+These come from the handoff's guardrails. Check any new copy against them.
 
-- The same email can be on the waitlist and on the info-session list once each. Submitting again updates the existing row and still returns 201, so the response never reveals whether an email was already listed.
-- Emails get the same checks as sign-up: format, reserved domains such as example.com, and a DNS mail check.
-- Limited to 10 requests per 15 minutes per IP.
-- A hidden `website` honeypot field silently discards bot submissions.
-
-`GET /api/health` returns `{ ok: true }`.
-
----
-
-## 4. Data model
-
-**User** (`users` collection)
-
-| Field | Type | Notes |
-|---|---|---|
-| name | String | required, max 80 |
-| email | String | unique, lowercase |
-| password | String | bcrypt (12 rounds), `select: false` |
-| track | enum | `data`, `it`, `product`, `marketing` |
-| cohortStart | Date | Set 5 weeks in the past for demo data |
-| durationWeeks | Number | default 16 |
-| tasks | [{ title, type, due, done }] | Seeded per track on registration (`utils/seed.js`) |
-| weeklyHours | [Number] | Hours per programme week |
-| passwordChangedAt | Date | Used to invalidate older JWTs |
-| resetPasswordToken | String | SHA-256 hash of the emailed token, `select: false` |
-| resetPasswordExpires | Date | 1 hour after it is issued |
-
-**WaitlistEntry** (`waitlistentries` collection)
-
-| Field | Type | Notes |
-|---|---|---|
-| type | enum | `waitlist`, `info-session` |
-| name | String | required, max 120 |
-| email | String | lowercase. Unique together with `type` |
-| track | enum | a track id, or `unsure` |
-| situation | enum | `student`, `graduate`, `career-changer`, `early-career`, `other` |
-| message | String | info-session question, max 1000 |
-| consentAt | Date | when the person agreed to be contacted |
-| source | String | which button sent them: `header`, `hero`, `cta`, `footer`, `track-<id>` |
-| createdAt / updatedAt | Date | automatic |
-
-To see sign-ups: Atlas → Browse Collections → `careerleap` → `waitlistentries`.
-
-Team lead, events and milestones are currently computed in `routes/dashboard.js`. They are the natural next things to move into their own collections (`cohorts`, `teams`, `events`).
-
----
-
-## 5. Authentication and security design
-
-- **Session:** a JWT (`sub` = user id, 7-day expiry) stored in an **httpOnly, SameSite=Lax** cookie (`cl_token`). The cookie is `Secure` in production. JavaScript can't read the token, which removes the usual localStorage XSS token-theft risk.
-- **Same origin:** Vite proxies `/api` in development, and Vercel rewrites `/api/*` to Render in production. This avoids CORS and third-party-cookie issues.
-- **Passwords:** hashed with bcrypt (cost 12). They are never returned, because the field is `select: false`.
-- **Forgot password:**
-  - Sends back a generic response, so it doesn't reveal which emails have accounts.
-  - Only the SHA-256 **hash** of the token is stored.
-  - Tokens are single-use and expire after **1 hour**.
-- **Reset password:**
-  - Sets `passwordChangedAt`. `requireAuth` then rejects any JWT issued before that time, so a reset logs out every other session.
-  - Clears the token and the cookie.
-- **Logout:** clears the cookie on the server, and the client clears its auth state.
-- **Hardening:**
-  - `helmet` security headers.
-  - JSON body limit of 50 kb.
-  - `express-rate-limit` allows 20 requests per 15 minutes per IP on the register, login, forgot and reset endpoints.
-  - Server-side validation of every input.
-  - Mongo duplicate-key errors are mapped to a 409.
-- **Client guards:**
-  - `ProtectedRoute` waits for `/me` before deciding, so there's no flash of protected content.
-  - `GuestRoute` keeps signed-in users away from the auth pages.
-
----
-
-## 6. Design system
-
-All tokens live at the top of `client/src/styles.css`.
-
-| Token | Value | Use |
-|---|---|---|
-| `--navy-800` | `#06364a` | Dark band, CTA, sidebar, primary dark buttons |
-| `--teal-500` | `#2b8f9b` | Primary buttons, accents, eyebrows, charts |
-| `--teal-50 / 100` | `#eef7f8 / #dceff1` | Icon tiles, focus rings, info alerts |
-| `--bg` | `#f4f8f9` | Page background |
-| `--surface` | `#ffffff` | Cards |
-| `--line` | `#e3eaee` | Borders and dividers |
-| Font | Inter 400/500/600/700 | Tight negative tracking on headings |
-| Radius | 8 / 12 / 18 / 24 px | Inputs, small cards, cards, hero cards |
-
-**Patterns taken from the reference:**
-
-- **Hero:** headline, two CTAs and badges on the left; layered "product" cards on the right showing the simulation loop; faint diagonal shapes in the background. On phones the cards stack instead of overlapping.
-- **Overlapping white card:** sits across the hero and the next section. Since the locked content it holds the editorial Career Gap section: heading on the left, two paragraphs on the right, no card grid.
-- **Dark navy "steps" band:** numbered cards whose large numerals fade out, then the "Do → Review → Improve" loop.
-- **Track cards (2×2):** one featured teal card and three light cards, with an arrow that rotates on hover.
-- **Editorial list ("Why CareerLeap is different"):** sticky heading and statement on the left, a divided list on the right. The first item, Workplace simulation, is larger and has a filled icon so it reads as the core idea.
-- **Pilot numbers:** three equal-weight figures between hairlines, so none looks like a success rate.
-- **Rounded navy CTA block:** paired primary and ghost buttons.
-- **Footer:** brand blurb plus link columns. Columns and social icons appear only when they have live links.
-
-**Responsive breakpoints:**
-
-| Width | Changes |
+| Don't use | Use instead |
 |---|---|
-| 1100px | Grids drop to 2 columns |
-| 900px | Mobile nav, hero stacks, the auth side panel is hidden, and the sidebar becomes an off-canvas drawer |
-| 600px | Everything is a single column |
+| Real company tasks | Realistic professional tasks |
+| Real company experience | Workplace simulation |
+| Junior hire / first job | Participant / practical experience |
+| Job-ready hire | Career evidence / professional practice |
+| Proof you can do the job | Evidence you can explain |
+| Guaranteed references or employment | Don't claim |
+| 3–6 months, or any duration | Don't publish until confirmed |
+| 1:1 career coaching | Don't publish unless confirmed |
+| Apply Now | Join the Waitlist, while applications are closed |
+| "Made for the German job market", Germany-only positioning | — |
 
-Reveal animations respect `prefers-reduced-motion`.
+Also:
+
+- Never present the pilot numbers as a success, placement or employment rate.
+- No invented progress percentages.
+- No filler links such as Blog, Careers or Help Center.
+
+### Links that appear only when set
+
+In `content.js`, `LINKS` holds `pilotStory`, `about`, `partners`, `contact`, `privacy`, `cookies` and `impressum`. A link set to `null` is hidden. Social icons work the same way: `SOCIALS` is empty, so none show. Add an entry to show one, for example `{ label: 'LinkedIn', icon: 'linkedin', href: 'https://…' }`. Testimonial photos: add `photo: '<url>'` to Prince's or Deborah's entry.
 
 ---
 
-## 7. Pages and functionality
+## 7. Waitlist and Info Session
 
-### Landing (`/`)
+Every Join the Waitlist button opens `/waitlist`. Request an Info Session (final CTA and footer) opens `/info-session`, which is the same form with different wording and an extra question box.
 
-The copy follows **"CareerLeap Academy — Homepage Final Locked Content"** word for word. It lives in `client/src/data/content.js` (tracks, steps, differentiators, pilot numbers, testimonials, links) and `client/src/pages/Landing.jsx`. Any wording change for a technical reason must be flagged before publishing.
+**The form**
 
-Section order (anchor in brackets):
+| Field | Required | Notes |
+|---|---|---|
+| Full name | Yes | |
+| Email address | Yes | Checked for format, placeholder domains (such as example.com) and whether the domain can receive mail |
+| Career Track | Yes | Pre-selected when coming from a track card. Includes "Not sure yet" |
+| Which best describes you? | No | Student, Graduate, Career changer, Early-career professional, Other |
+| What would you like to know? | No | Info Session only |
+| Consent checkbox | Yes | "I agree that CareerLeap may email me about the waitlist and upcoming cohorts. I can unsubscribe at any time." Links to the Privacy Policy once `LINKS.privacy` is set |
 
-1. **Header:** How It Works · Career Tracks · Stories · About, plus one primary CTA, **Join the Waitlist**. Log in appears only when `VITE_APP_ENABLED=true`.
-2. **Hero:** "Practise professional work through workplace simulation. Build evidence you can explain."
-   - CTAs: Join the Waitlist and Explore Career Tracks.
-   - Badges: 4 Career Tracks · Guided Workplace Simulation · Feedback + Practical Evidence.
-   - The visual shows a Junior Data Analyst working on a KPI dashboard draft, going through Brief received → Task in progress → Submit for review (In Review) → Feedback received → Improve.
-3. **Career Gap** (`#about`): "Knowing the skill is only part of the story." The header's About link points here until an About page exists.
-4. **How it works** (`#how`): Start · Work · Review · Prove, then Do → Review → Improve.
-5. **Career Tracks** (`#tracks`): four 2×2 cards with purpose lines and short tags. **View Track** opens `/waitlist?track=<id>`, because there are no track pages yet.
-6. **Why CareerLeap is different** (`#why`): four items and the statement "Work you can explain, not simply list."
-7. **First Pilot** (`#pilot`): 5 joined · 3 completed · 2 withdrew, shown plainly. **Read the Pilot Story** appears only once `LINKS.pilotStory` is set.
-8. **Participant stories** (`#stories`): Prince and Deborah only. Initials are shown until an approved `photo` URL is added in `content.js`.
-9. **Final CTA:** Join the Waitlist and Request an Info Session.
-10. **Footer:** brand blurb; Explore (How It Works, Career Tracks, Stories, Info Session); CareerLeap (About, For Partners, Contact, Join the Waitlist); Legal (Privacy, Cookie Policy, Impressum); social icons.
-    - Links set to `null` in `LINKS`, and an empty `SOCIALS` list, are hidden, following the "no filler links" rule.
+After submitting, the visitor sees a thank-you screen; from the waitlist one, they can also request an Info Session.
 
-### Waitlist (`/waitlist`, `/info-session`)
+**Behind the scenes**
 
-- **Layout:** the same split layout as the auth pages, with Prince's quote on the left.
-- **Fields:**
-  - Full name.
-  - Email.
-  - Career Track, pre-selected from `?track=`, with a "Not sure yet" option.
-  - "Which best describes you?" (optional): Student, Graduate, Career changer, Early-career professional, Other.
-  - In info-session mode only, an optional question.
-  - A required consent checkbox. It links to the Privacy Policy once `LINKS.privacy` is set.
-- **After submitting:** a thank-you screen. From the waitlist screen, there's a link to request an Info Session.
-- **Confirmation email:** none is sent yet, because SMTP isn't configured.
+- Each email can appear once on the waitlist and once on the Info Session list. Submitting again updates the existing entry, so there are no duplicates, and the response never reveals whether someone was already listed.
+- `source` records which button the person came from (`header`, `hero`, `cta`, `footer`, `track-<id>`, `waitlist-done`), to show which calls to action work.
+- Spam protection: a hidden honeypot field silently discards bots, and each IP is limited to 10 submissions per 15 minutes.
+- No confirmation email is sent yet, because SMTP isn't set up.
 
-### Auth pages
+**Viewing sign-ups:** Atlas → Browse Collections → `careerleap` → `waitlistentries`. Local test sign-ups land in `careerleap-dev` instead.
 
-All of them share `AuthLayout`: a navy brand panel with a testimonial on the left and the form on the right. Features include:
+---
 
-- Show/hide password.
-- A password-strength meter on register and reset.
-- A live "passwords match" check.
-- Loading spinners.
-- Server error messages shown in alerts.
-- A success notice on the login page after a reset or logout.
+## 8. Participant web app (parked)
 
-### Dashboard (`/dashboard`)
+The account system and dashboard are fully built but switched off until CareerLeap is ready to launch them. Nothing was deleted.
+
+**Turning it on:** set `APP_ENABLED=true` on Render and `VITE_APP_ENABLED=true` on Vercel (then redeploy Vercel). Turn both on together, or the pages will call an API that returns 404.
+
+**Before launch, update the app's wording to the homepage content rules (§6).** The dashboard still uses earlier copy, including "Book 1:1", "career coaching" and the 16-week programme length, and its sample data is invented: team-lead names, events, starter tasks and a cohort start 5 weeks ago.
+
+**What it includes**
+
+- **Sign-up:** name, email, password and track. Emails are checked the same way as on the waitlist.
+- **Login and logout**, with sessions lasting 7 days.
+- **Forgot and reset password**, by email link. The link is single-use and expires after 1 hour.
+- **Dashboard:**
 
 | Area | What it does |
 |---|---|
-| **Sidebar** | Overview, My tasks (with an open-task count), Portfolio, Schedule, Team chat, Career coaching, Settings, **Log out**, and a "Book a coaching session" promo. On mobile it is an off-canvas drawer |
-| **Top bar** | Search, notifications, and a user menu (profile, settings, **log out**) |
-| **KPIs** | Programme progress (teal hero card), tasks completed, hours logged, portfolio items |
-| **Weekly hours chart** | SVG area chart with hover tooltips. The inline "Log hours" form saves to `POST /hours` |
-| **Team lead** | Lead for the user's track, plus Message and Book 1:1 buttons |
-| **Upcoming events** | Next three sessions |
-| **This sprint** | Track-specific task list. Checkboxes update instantly and call `PATCH /tasks/:id`, rolling back if the call fails |
-| **Your journey** | 16-week milestone timeline, with done / in-progress / next states derived from the cohort week |
+| Sidebar | Overview, My tasks, Portfolio, Schedule, Team chat, Career coaching, Settings, Log out. A drawer on phones. Everything except Overview shows "coming soon" |
+| KPIs | Programme progress, tasks completed, hours logged, portfolio items |
+| Weekly hours chart | Hover tooltips. "Log hours" saves to the API |
+| Team lead and events | Lead for the user's track; the next three sessions |
+| This sprint | Track-specific tasks. Ticking saves instantly and undoes itself if the save fails |
+| Your journey | Milestone timeline based on the cohort week |
 
 ---
 
-## 8. Verification done
+## 9. Data model
 
-- **API smoke test:** all of these behaved as expected on the in-memory database:
-  - Register.
-  - Duplicate-email rejection.
-  - `/me`.
-  - Dashboard payload.
-  - Toggling a task.
-  - Logging hours.
-  - Logout (then `/me` returns 401).
-  - Wrong password.
-  - Forgot password, with both an unknown and a known email.
-  - Reset password.
-  - Reusing a reset token is rejected.
-  - Old password is rejected and the new password works.
-- **Client:** the production build (`vite build`) succeeds with no errors.
-- **Not yet done:** a manual visual pass in a browser. Run `npm run dev` and click through each page.
+**WaitlistEntry** (`waitlistentries`)
+
+| Field | Type | Notes |
+|---|---|---|
+| type | `waitlist` / `info-session` | Unique together with `email` |
+| name | String | Max 120 characters |
+| email | String | Stored lowercase |
+| track | Track id or `unsure` | |
+| situation | `student`, `graduate`, `career-changer`, `early-career`, `other` | |
+| message | String | Info Session question, max 1000 characters |
+| consentAt | Date | When the person agreed to be contacted |
+| source | String | Which button they came from |
+| createdAt, updatedAt | Date | Automatic |
+
+**User** (`users`; parked app)
+
+| Field | Type | Notes |
+|---|---|---|
+| name, email | String | Email unique, lowercase |
+| password | String | bcrypt hash; never returned by the API |
+| track | Track id | |
+| cohortStart, durationWeeks | Date, Number | Demo values for now |
+| tasks, weeklyHours | Arrays | Seeded per track on sign-up |
+| passwordChangedAt, resetPasswordToken, resetPasswordExpires | — | Password reset support |
+
+When the app launches, cohorts, teams and events should move into their own collections. Right now they are computed in `routes/dashboard.js`.
 
 ---
 
-## 9. Placeholders and next steps
+## 10. Security
 
-**Content to replace with real values:**
+- **Secrets:** only in `server/.env` (git-ignored, readable only by your Mac user) and in the Render and Vercel dashboards. The repo history contains no passwords or connection strings.
+- **Database credentials:** if a password is ever shared in chat or email, change it in Atlas (Database Access → Edit → Edit Password) and update it in `server/.env` and on Render.
+- **API hardening:** `helmet` security headers, a 50 kb request limit, validation of every field on the server, and rate limits (waitlist: 10 per 15 minutes per IP; parked auth endpoints: 20).
+- **Email checks:** format, rejection of reserved domains, and a DNS check that the domain can receive mail. If DNS is down, the check lets the submission through, so real visitors are never blocked.
+- **Parked app sessions:** a signed token in an httpOnly, Secure, SameSite=Lax cookie, so scripts on the page can't read it. Passwords use bcrypt; reset tokens are stored only as hashes and expire after 1 hour, and a reset signs out all other sessions.
+- **Personal data (GDPR):** the waitlist stores names, emails and consent times. A Privacy Policy must be linked before the site is promoted (§13).
 
-- The **Calendly URL** (`CALENDLY` in `Landing.jsx`).
-- The **social and footer links**, which point to `#`.
-- The **testimonial quotes**. They are short paraphrases of the stories on the current site; swap in the exact wording.
-- The **dashboard sample data**:
-  - Team-lead names.
-  - Events.
-  - Starter tasks.
-  - A cohort start set 5 weeks in the past.
+---
 
-**Features still to build:**
+## 11. Design system
 
-- Sidebar items other than Overview (Portfolio, Schedule, Team chat, Coaching, Settings, Profile) show a "coming soon" toast.
-- Email verification on sign-up.
-- Admin and team-lead roles (`role` field plus middleware).
-- Separate `cohorts`, `teams` and `events` collections.
-- The German cookie-consent banner from the current site.
-- Tests:
-  - API with Jest + Supertest using mongodb-memory-server.
-  - UI with Playwright.
+Tokens are at the top of `client/src/styles.css`. The look is a clean fintech style: deep navy and teal, soft blue-grey backgrounds, rounded cards, uppercase eyebrows. The handoff asks to refine this visual language, not redesign it: minimal, professional, more whitespace and fewer card-heavy sections.
+
+| Token | Value | Use |
+|---|---|---|
+| `--navy-800` | `#06364a` | Dark band, CTA block, dark buttons |
+| `--teal-500` | `#2b8f9b` | Primary buttons, accents, eyebrows |
+| `--teal-50 / 100` | `#eef7f8 / #dceff1` | Icon tiles, focus rings |
+| `--bg` | `#f4f8f9` | Page background |
+| `--surface` | `#ffffff` | Cards and white sections |
+| `--line` | `#e3eaee` | Borders and dividers |
+| Font | Inter 400–700 | Tight letter-spacing on headings |
+| Radius | 8 / 12 / 18 / 24 px | Inputs, small cards, cards, large cards |
+
+**Homepage patterns**
+
+- **Hero:** text and CTAs on the left; layered cards on the right showing the simulation loop. On phones the cards stack.
+- **Overlapping white card:** holds the editorial Career Gap section.
+- **Navy band:** numbered steps whose large numerals fade out.
+- **Track cards:** 2×2, one featured in teal, with an arrow that turns on hover.
+- **Editorial list:** sticky heading on the left, divided list on the right.
+- **Pilot figures:** three equal-weight numbers between hairlines.
+- **Navy CTA block** and a simple **footer**.
+
+**Breakpoints:** at 1100px grids drop to 2 columns; at 900px the mobile menu appears and the hero stacks; at 600px everything is a single column. Scroll-in animations are turned off for visitors who prefer reduced motion.
+
+---
+
+## 12. Testing done
+
+**Homepage and waitlist (23 December 2026, local)**
+
+- The client production build succeeds.
+- Screenshots checked at desktop (1366px) and phone (390px) widths for the homepage and both forms. This found and fixed two issues: the hero cards overlapping on phones, and a misplaced avatar initial.
+- A search of the public pages found none of the banned phrases from §6.
+- Waitlist API checks:
+  - Missing name, a placeholder domain, missing consent: rejected with clear messages.
+  - Valid sign-up and info-session request: saved.
+  - Repeat sign-up: updated the existing entry; no duplicate.
+  - Honeypot submission: nothing saved.
+- With the app parked, `/api/auth/*` and `/api/dashboard` return 404.
+
+**Earlier (November–December 2026)**
+
+- Live deployment: sign-up, login, session cookie, dashboard data and logout all worked through Vercel → Render → Atlas.
+- Full auth flow on a test database, including password reset and token reuse being rejected.
+- Email validation: placeholder domains, nonexistent domains and malformed addresses are rejected; capitals and spaces are normalised.
+
+**Not yet tested:** a manual click-through in a real phone browser, and the live site after the next push.
+
+---
+
+## 13. Open items and next steps
+
+**Needed before promoting the site**
+
+- [ ] **Impressum and Privacy Policy pages**, then set `LINKS.impressum` and `LINKS.privacy`. A German website needs an Impressum, and the waitlist collects personal data. Add `LINKS.cookies` too if cookies or analytics are added.
+- [ ] **Push the new homepage** to GitHub so it goes live.
+- [ ] **Set `CLIENT_URL`** on Render to `https://career-leap-academy.vercel.app`.
+
+**Content to supply**
+
+- [ ] Pilot Story page or link (`LINKS.pilotStory`).
+- [ ] About, For Partners and Contact pages or links.
+- [ ] Active social accounts (`SOCIALS`).
+- [ ] Approved photos of Prince and Deborah.
+- [ ] Track detail pages, if "View Track" should show more than the waitlist form.
+
+**Recommended**
+
+- [ ] Email sending (Brevo or Resend SMTP) for confirmation emails to people who join, and a notification to the team for each new sign-up.
+- [ ] A simple way for the team to see and export sign-ups without opening Atlas, for example a protected CSV export.
+- [ ] Custom domain on Vercel, for example a subdomain of `career-leap.academy`.
+- [ ] Atlas backups, or a paid tier with them, once real sign-ups accumulate.
+
+**Before relaunching the participant app**
+
+- [ ] Rewrite the app's wording to the content rules in §6.
+- [ ] Replace the demo data with real cohorts, teams and events in their own collections.
+- [ ] Email verification on sign-up.
+- [ ] Admin and team-lead roles.
+- [ ] Build the "coming soon" dashboard sections.
+- [ ] Automated tests: API with Jest + Supertest, UI with Playwright.
