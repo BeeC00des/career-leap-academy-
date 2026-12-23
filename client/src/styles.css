@@ -988,7 +988,20 @@ a.help-card:hover .help-go svg { transform: translateX(3px); }
 .auth-info .tp-ic svg { width: 15px; height: 15px; }
 .auth-info .tp-txt strong { font-size: 12.5px; font-weight: 500; }
 .auth-info .tp-check { top: 50%; margin-top: -9px; right: 9px; width: 18px; height: 18px; }
-.auth-info .track-pick { gap: 8px; }
+.auth-info .combo { position: relative; }
+.field:has(.combo) { position: relative; z-index: 5; }
+.combo .input { padding-right: 40px; }
+.combo-toggle { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); width: 32px; height: 32px; border: 0; background: none;
+  color: var(--muted); display: grid; place-items: center; cursor: pointer; border-radius: 8px; }
+.combo-toggle:hover { color: var(--brand-600); background: var(--bg); }
+.combo .input-icon > .combo-toggle svg { position: static; transform: none; }
+.combo-list { position: absolute; z-index: 20; left: 0; right: 0; top: calc(100% + 6px); margin: 0; padding: 6px; list-style: none;
+  background: var(--surface); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 14px 32px -14px rgba(6,54,74,.35);
+  animation: rise var(--dur-medium) var(--ease-emph-decel) both; }
+.combo-list li { display: flex; align-items: center; gap: 8px; padding: 9px 10px; border-radius: 8px; font-size: 13px; color: var(--ink-2); cursor: pointer; }
+.combo-list li svg { color: var(--brand-500); flex: 0 0 auto; }
+.combo-list li:hover, .combo-list li.on { background: var(--brand-50); color: var(--brand-600); }
+.track-pick { gap: 8px; }
 .auth-info .chips { gap: 6px; }
 .auth-info .chip { padding: 7px 12px; font-size: 12.5px; }
 .auth-info .suggest { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-bottom: 6px; }

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import AuthLayout from '../components/AuthLayout.jsx';
 import Icon from '../components/Icon.jsx';
@@ -16,22 +16,50 @@ const AGENDA = [
 const SUGGESTIONS = ['How does the workplace simulation work?', 'Which Career Track suits my background?', 'When does the next cohort start?'];
 const NEXT_STEPS = ['We read your request and any question you added.', 'We email you with Info Session details.', 'Join the waitlist whenever you’re ready.'];
 
-/** Tap-to-select options shown as chips (a radio group, so keyboards and screen readers work). */
-function Chips({ name, label, options, value, onChange, optional }) {
+/** One-line question field with a dropdown of suggested questions; people can pick one or type their own. */
+function QuestionInput({ value, onChange }) {
+  const [open, setOpen] = useState(false);
+  const [active, setActive] = useState(-1);
+  const box = useRef(null);
+  const q = value.trim().toLowerCase();
+  const list = SUGGESTIONS.filter((x) => !q || x.toLowerCase().includes(q) && x.toLowerCase() !== q);
+  useEffect(() => {
+    const close = (e) => { if (box.current && !box.current.contains(e.target)) setOpen(false); };
+    document.addEventListener('pointerdown', close);
+    return () => document.removeEventListener('pointerdown', close);
+  }, []);
+  const pick = (x) => { onChange(x); setOpen(false); setActive(-1); };
+  const onKey = (e) => {
+    if (e.key === 'ArrowDown') { e.preventDefault(); setOpen(true); setActive((a) => Math.min(a + 1, list.length - 1)); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); setActive((a) => Math.max(a - 1, 0)); }
+    else if (e.key === 'Enter' && open && active >= 0 && list[active]) { e.preventDefault(); pick(list[active]); }
+    else if (e.key === 'Escape') setOpen(false);
+  };
+  const show = open && list.length > 0;
   return (
-    <fieldset className="field chips-field">
-      <legend>{label}{optional && <span className="muted"> (optional)</span>}</legend>
-      <div className="chips" role="radiogroup">
-        {options.map(([v, l]) => (
-          <label key={v} className={`chip${value === v ? ' on' : ''}`}>
-            <input type="radio" name={name} value={v} checked={value === v} onChange={() => onChange(value === v && optional ? '' : v)} />
-            {value === v && <Icon name="check" size={14} />}{l}
-          </label>
-        ))}
+    <div className="combo" ref={box}>
+      <div className="input-icon"><Icon name="message" />
+        <input id="message" className="input" role="combobox" aria-expanded={show} aria-controls="message-list" aria-autocomplete="list" autoComplete="off"
+          maxLength={1000} placeholder="Pick a question or type your own" value={value}
+          onChange={(e) => { onChange(e.target.value); setOpen(true); setActive(-1); }} onFocus={() => setOpen(true)} onClick={() => setOpen(true)} onKeyDown={onKey} />
+        <button type="button" className="combo-toggle" tabIndex={-1} aria-label="Show suggested questions" onClick={() => setOpen((o) => !o)}>
+          <Icon name="chevronDown" size={16} />
+        </button>
       </div>
-    </fieldset>
+      {show && (
+        <ul className="combo-list" id="message-list" role="listbox">
+          {list.map((x, i) => (
+            <li key={x} role="option" aria-selected={i === active} className={i === active ? 'on' : ''}
+              onPointerDown={(e) => { e.preventDefault(); pick(x); }}>
+              <Icon name="sparkle" size={14} />{x}
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
   );
 }
+
 
 /** Career Track picker as icon cards (radio group). */
 function TrackCards({ value, onChange }) {
@@ -166,21 +194,18 @@ export default function Waitlist({ type = 'waitlist' }) {
         {isInfo ? (
           <>
             <TrackCards value={form.track} onChange={(v) => setForm((f) => ({ ...f, track: v }))} />
-            <Chips name="situation" label="You are…" optional value={form.situation} onChange={(v) => setForm((f) => ({ ...f, situation: v }))}
-              options={SITUATIONS} />
             <div className="field">
-              <label htmlFor="message">Your question <span className="muted">(optional)</span></label>
-              <div className="suggest" aria-label="Suggested questions">
-                {SUGGESTIONS.map((q) => (
-                  <button type="button" key={q} className="suggest-btn"
-                    onClick={() => setForm((f) => ({ ...f, message: f.message.includes(q) ? f.message : (f.message ? `${f.message.trim()}\n${q}` : q).slice(0, 1000) }))}>
-                    <Icon name="plus" size={12} />{q}
-                  </button>
-                ))}
+              <label htmlFor="situation">You are… <span className="muted">(optional)</span></label>
+              <div className="input-icon"><Icon name="users" />
+                <select id="situation" className={`input${form.situation ? '' : ' is-empty'}`} value={form.situation} onChange={set('situation')}>
+                  <option value="">Select…</option>
+                  {SITUATIONS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+                </select>
               </div>
-              <textarea id="message" className="input" rows={2} maxLength={1000} placeholder="Ask anything about the programme, the Career Tracks or how the simulation works."
-                value={form.message} onChange={set('message')} />
-              {form.message.length > 800 && <div className="counter">{form.message.length}/1000</div>}
+            </div>
+            <div className="field">
+              <label htmlFor="message">Your question… <span className="muted">(optional)</span></label>
+              <QuestionInput value={form.message} onChange={(v) => setForm((f) => ({ ...f, message: v }))} />
             </div>
           </>
         ) : (
