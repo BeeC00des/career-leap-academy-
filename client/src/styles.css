@@ -224,9 +224,9 @@ section { position: relative; }
 
 /* Overlap feature card */
 .overlap { margin-top: -40px; position: relative; z-index: 2; }
-/* The card straddles the hero colour and the white below it, then gets a full section's breathing
-   room before the dark band (it used to sit flush on it, clipping its edge and shadow). */
-.overlap-bg { background: linear-gradient(to bottom, var(--bg) 0, var(--bg) 140px, var(--surface) 140px); padding-bottom: 100px; }
+/* One continuous background (no grey/white split cutting through the card), with a full
+   section's breathing room before the dark band. */
+.overlap-bg { background: var(--bg); padding-bottom: 100px; }
 .feature-card {
   background: var(--surface); border-radius: var(--r-xl);
   box-shadow: var(--shadow-md); border: 1px solid var(--line);
