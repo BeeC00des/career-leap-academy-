@@ -145,6 +145,13 @@ function HeroVisual() {
   );
 }
 
+// Moves the soft spotlight on a track card to follow the pointer.
+function trackGlow(e) {
+  const r = e.currentTarget.getBoundingClientRect();
+  e.currentTarget.style.setProperty('--mx', `${e.clientX - r.left}px`);
+  e.currentTarget.style.setProperty('--my', `${e.clientY - r.top}px`);
+}
+
 export default function Landing() {
   useReveal();
   useEffect(() => { document.title = 'CareerLeap Academy — Workplace simulation & career development'; }, []);
@@ -224,7 +231,8 @@ export default function Landing() {
           </div>
           <div className="tracks-grid">
             {TRACKS.map((t, i) => (
-              <Link to={`${WAITLIST}?track=${t.id}&source=track-${t.id}`} className={`track reveal${i === 1 ? ' featured' : ''}`} key={t.id} style={{ '--i': i }}>
+              <Link to={`${WAITLIST}?track=${t.id}&source=track-${t.id}`} className={`track reveal${i === 1 ? ' featured' : ''}`} key={t.id} style={{ '--i': i }} onPointerMove={trackGlow}>
+                <span className="track-glow" aria-hidden="true" />
                 <div className="track-top">
                   <div>
                     <h3>{t.name}</h3>
@@ -232,7 +240,7 @@ export default function Landing() {
                   </div>
                   <span className={i === 1 ? '' : 'icon-tile'}><Icon name={t.icon} size={20} /></span>
                 </div>
-                <div className="tags">{t.tags.map((g) => <span className="tag" key={g}>{g}</span>)}</div>
+                <div className="tags">{t.tags.map((g, k) => <span className="tag" key={g} style={{ '--t': k }}>{g}</span>)}</div>
                 <div className="track-foot"><span>View Track</span><span className="arrow-btn"><Icon name="arrowRight" /></span></div>
               </Link>
             ))}

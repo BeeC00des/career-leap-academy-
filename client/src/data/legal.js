@@ -1,4 +1,4 @@
-// Facts used by the Privacy Policy, Cookie Policy and Impressum.
+// Facts used by the Privacy Policy (Datenschutzerklärung, incl. cookies / § 25 TDDDG) and the Impressum (§ 5 DDG).
 // Rule from the handoff: never publish placeholders. A page goes live (route + footer link)
 // only when every fact it needs below is filled in. Until then it is visible in local dev
 // only, marked DRAFT with the list of what's missing.
@@ -7,18 +7,19 @@ export const COMPANY = {
   name: 'CareerLeap Academy GbR',
   representatives: [],          // partners who represent the GbR, e.g. ['Jane Doe', 'John Doe']
   address: [],                  // e.g. ['Musterstraße 1', '10115 Berlin', 'Germany']
-  email: '',                    // official contact email, e.g. 'info@career-leap.academy' (confirm)
+  email: 'info@career-leap.academy', // official contact email
   phone: '',                    // phone or another fast direct contact (§ 5 DDG)
   register: '',                 // only if registered as eGbR: 'Gesellschaftsregister, Amtsgericht …, GsR …'
   vatId: '',                    // only if one exists: 'DE…'
   contentResponsible: '',       // § 18 (2) MStV: name (address = company address)
+  dpo: '',                      // data protection officer, only if one is appointed (§ 38 BDSG); leave empty otherwise
 };
 
 export const PROCESSING = {
   databaseRegion: '',           // MongoDB Atlas cluster region, e.g. 'Frankfurt (EU)' — see Atlas → Cluster
   retention: '',                // decided rule, e.g. 'until you withdraw consent, or at the latest 24 months after your last submission'
-  teamEmailProvider: '',        // who hosts the team mailboxes, e.g. 'Google Workspace'
-  updated: '',                  // date this text was last checked, e.g. '1 January 2027'
+  teamEmailProvider: 'Namecheap Private Email (Namecheap, Inc., USA) and Gmail (Google)', // from the domain's MX records + the team Gmail inboxes
+  updated: '23 December 2026',  // date this text was last checked against the live setup — update on every change
 };
 
 const missing = (pairs) => pairs.filter(([, ok]) => !ok).map(([label]) => label);
@@ -43,13 +44,8 @@ export function privacyMissing() {
   ]);
 }
 
-export function cookiesMissing() {
-  return missing([['last-checked date', PROCESSING.updated]]);
-}
-
 export const LEGAL_PAGES = [
   { path: '/privacy', label: 'Privacy Policy', missing: privacyMissing },
-  { path: '/cookies', label: 'Cookie Policy', missing: cookiesMissing },
   { path: '/impressum', label: 'Impressum', missing: impressumMissing },
 ];
 

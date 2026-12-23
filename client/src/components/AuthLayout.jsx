@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import Logo from './Logo.jsx';
 import Icon from './Icon.jsx';
 import { TESTIMONIALS } from '../data/content.js';
+import { LEGAL_PAGES, isReachable } from '../data/legal.js';
 
 /** Split-screen layout shared by the waitlist form and the (currently disabled) auth pages. */
 export default function AuthLayout({ children, title, text, quote = TESTIMONIALS[0] }) {
@@ -27,6 +28,10 @@ export default function AuthLayout({ children, title, text, quote = TESTIMONIALS
         <div className="auth-card">
           <Link to="/" className="auth-back"><Icon name="arrowLeft" /> Back to website</Link>
           {children}
+          {/* § 5 DDG / Art. 13 GDPR: Impressum and Privacy Policy reachable from every page, incl. where data is collected */}
+          <nav className="auth-legal" aria-label="Legal">
+            {LEGAL_PAGES.filter(isReachable).map((p) => <Link key={p.path} to={p.path}>{p.label}</Link>)}
+          </nav>
         </div>
       </main>
     </div>

@@ -1,7 +1,7 @@
 import { Navigate, Route, Routes } from 'react-router-dom';
 import Landing from './pages/Landing.jsx';
 import Waitlist from './pages/Waitlist.jsx';
-import { Privacy, Cookies, Impressum } from './pages/Legal.jsx';
+import { Privacy, Impressum } from './pages/Legal.jsx';
 import Login from './pages/Login.jsx';
 import Register from './pages/Register.jsx';
 import ForgotPassword from './pages/ForgotPassword.jsx';
@@ -18,7 +18,7 @@ export default function App() {
       <Route path="/info-session" element={<Waitlist type="info-session" />} />
       {/* Policy pages redirect home until their facts in data/legal.js are complete (drafts visible in dev). */}
       <Route path="/privacy" element={<Privacy />} />
-      <Route path="/cookies" element={<Cookies />} />
+      <Route path="/cookies" element={<Navigate to="/privacy" replace />} />
       <Route path="/impressum" element={<Impressum />} />
 
       {/* Participant web app — kept for launch, hidden while APP_ENABLED is off. */}

@@ -30,19 +30,19 @@ function HoursChart({ data }) {
       <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" role="img" aria-label={`Hours logged per week: ${data.join(', ')}`}>
         <defs>
           <linearGradient id="dg" x1="0" x2="0" y1="0" y2="1">
-            <stop offset="0" stopColor="#0072c6" stopOpacity=".22" />
-            <stop offset="1" stopColor="#0072c6" stopOpacity="0" />
+            <stop offset="0" stopColor="#2b8f9b" stopOpacity=".22" />
+            <stop offset="1" stopColor="#2b8f9b" stopOpacity="0" />
           </linearGradient>
         </defs>
         {[0.25, 0.5, 0.75].map((f) => (
-          <line key={f} x1={P} x2={W - P} y1={P + f * (H - P * 2)} y2={P + f * (H - P * 2)} stroke="#e1e9f1" strokeDasharray="3 4" vectorEffect="non-scaling-stroke" />
+          <line key={f} x1={P} x2={W - P} y1={P + f * (H - P * 2)} y2={P + f * (H - P * 2)} stroke="#e3eaee" strokeDasharray="3 4" vectorEffect="non-scaling-stroke" />
         ))}
         <path d={`${line} L${pts.at(-1)[0]},${H - P} L${P},${H - P} Z`} fill="url(#dg)" />
-        <path d={line} fill="none" stroke="#0072c6" strokeWidth="2.2" vectorEffect="non-scaling-stroke" strokeLinejoin="round" />
+        <path d={line} fill="none" stroke="#2b8f9b" strokeWidth="2.2" vectorEffect="non-scaling-stroke" strokeLinejoin="round" />
         {pts.map(([x, y], i) => (
           <g key={i} onMouseEnter={() => setHover(i)} onMouseLeave={() => setHover(null)}>
             <rect x={x - step / 2} y={0} width={step || W} height={H} fill="transparent" />
-            <circle cx={x} cy={y} r={hover === i ? 5 : 3.5} fill="#fff" stroke="#0072c6" strokeWidth="2" vectorEffect="non-scaling-stroke" />
+            <circle cx={x} cy={y} r={hover === i ? 5 : 3.5} fill="#fff" stroke="#2b8f9b" strokeWidth="2" vectorEffect="non-scaling-stroke" />
           </g>
         ))}
       </svg>

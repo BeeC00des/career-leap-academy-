@@ -279,22 +279,45 @@ In `content.js`, `LINKS` holds `pilotStory`, `about`, `partners` and `contact`. 
 
 ---
 
-## 6a. Policy pages (Privacy, Cookies, Impressum)
+## 6a. Policy pages (Privacy Policy and Impressum)
 
-The footer's **Legal** column links to `/privacy`, `/cookies` and `/impressum` (`client/src/pages/Legal.jsx`). The text is short and describes only the technology actually deployed: Vercel hosting, Render (Frankfurt) behind Cloudflare, MongoDB Atlas, the Google Sheet and team email, the DNS email check and the 15-minute rate-limit memory. There is no analytics, no tracking and no cookies. Fonts are self-hosted (`@fontsource-variable/inter`), so visitors' browsers make no requests to Google.
+German websites normally have two legal pages, and this site follows that:
+- **Impressum** at `/impressum` (§ 5 DDG and § 18 (2) MStV).
+- **Privacy Policy (Datenschutzerklärung)** at `/privacy`. It is one page under the GDPR, the BDSG and the TDDDG, and cookies are a section inside it (§ 25 TDDDG). The old `/cookies` address redirects to it.
 
-**No placeholders go live.** The required facts live in `client/src/data/legal.js` (`COMPANY` and `PROCESSING`). A page is published only when all of its facts are filled in. Until then it is a **draft**: you can see it at `npm run dev`, with a banner listing what's missing, but in production it is hidden from the footer and redirects to `/`.
+Both are in `client/src/pages/Legal.jsx`. § 5 DDG requires them to be "easily recognisable, directly reachable and always available". So they are linked from the footer of every page and from the bottom of the Waitlist and Info Session forms.
+
+The Privacy Policy covers everything Art. 13 GDPR requires:
+- the controller
+- hosting and server logs (Vercel, Render Frankfurt, Cloudflare) and TLS encryption
+- no cookies or device storage, and self-hosted fonts
+- the waitlist and Info Session forms: the data collected, its purpose, the legal bases, the processors (MongoDB Atlas, Google Sheet and email, the team mailboxes) and whether giving the data is voluntary
+- email contact
+- transfers to the USA (DPF or SCCs)
+- retention
+- the rights under Art. 15–20 and 77
+- the right to object (Art. 21), shown in a separate box
+- no automated decisions
+- how changes are handled
+
+**No placeholders go live.** The facts live in `client/src/data/legal.js`. A page is published only when every fact it needs is filled in. Until then it shows only at `npm run dev`, with a draft banner, and in production it is hidden and redirects to `/`.
 
 | Requirement area | Final content | Status |
 |---|---|---|
-| Impressum: name | CareerLeap Academy GbR | Filled in |
-| Impressum: partners / representatives, address, email, phone, person responsible for content (§ 18 MStV) | Needed in `COMPANY` | **Missing** |
-| Impressum: register / VAT ID | Only if one exists | Optional |
-| Privacy: hosting, forms, waitlist, Info Session, processors, transfers, rights, legal bases | Written from the deployed setup | Done |
-| Privacy: Atlas region, retention rule, team mailbox provider, last-updated date | Needed in `PROCESSING` | **Missing** |
-| Cookie Policy | "No cookies or local storage"; mentions the `cl_token` login cookie only if the app is re-enabled | Done (needs the `updated` date) |
+| Name | CareerLeap Academy GbR | Filled in |
+| Official email | info@career-leap.academy | Filled in (please confirm) |
+| Team mailbox provider | Namecheap Private Email + Gmail, taken from the domain's MX records | Filled in |
+| Last updated | 23 December 2026 | Filled in |
+| Partners / representatives, business address | Needed in `COMPANY` | **Missing**: blocks both pages |
+| Phone or another direct contact, person responsible for content | Needed in `COMPANY` | **Missing**: blocks the Impressum |
+| MongoDB Atlas region | Atlas → Cluster → region | **Missing**: blocks the Privacy Policy |
+| Retention rule | Your decision, e.g. "until you withdraw consent, at most 24 months after your last submission" | **Missing**: blocks the Privacy Policy |
+| Register entry, VAT ID, data protection officer | Only if they exist | Optional |
 
-Before going live: get a legal review, sign the DPAs (Vercel, Render, MongoDB, Google), and check that Vercel's Hobby plan allows commercial use. Hobby is for non-commercial use only, so move to Pro if needed.
+Before going live:
+- Get a legal review.
+- Accept the DPAs with Vercel, Render, MongoDB, Google and Namecheap.
+- Check that Vercel's Hobby plan allows commercial use.
 
 ---
 
@@ -431,28 +454,34 @@ When the app launches, cohorts, teams and events should move into their own coll
 
 ## 11. Design system
 
-Tokens are at the top of `client/src/styles.css`. The colours come from the CareerLeap logo: navy "Career" and an azure-to-cyan "Leap". The style is clean and minimal: soft blue-grey backgrounds, rounded cards and uppercase eyebrows.
+Tokens are at the top of `client/src/styles.css`. The palette is the original deep navy and teal, and the logo is recoloured to match it. The style is clean and minimal: soft blue-grey backgrounds, rounded cards and uppercase eyebrows.
 
 | Token | Value | Use |
 |---|---|---|
-| `--navy-800 / 900` | `#002463 / #00173f` | Dark band, CTA block, waitlist side panel |
-| `--brand-500` | `#0072c6` | Primary buttons, links, accents (4.97:1 on white, AA) |
-| `--brand-600` | `#005fa8` | Hover states |
-| `--brand-400` | `#00d0e7` | Cyan accents on navy only (7.8:1) |
-| `--cyan-600` | `#007c8a` | "Leap" in the wordmark on light backgrounds |
-| `--brand-50 / 100` | `#eef7fd / #d3ecfb` | Icon tiles, focus rings |
-| `--bg` / `--line` | `#f4f8fb` / `#e1e9f1` | Page background, borders |
+| `--navy-800 / 900` | `#06364a / #04293a` | Dark band, CTA block, waitlist side panel |
+| `--brand-500` | `#2b8f9b` (teal) | Primary buttons, accents, eyebrows |
+| `--brand-600` | `#237f8a` | Hover states, "Leap" in the wordmark |
+| `--brand-400` | `#3fa6b2` | Accents on navy |
+| `--brand-50 / 100` | `#eef7f8 / #dceff1` | Icon tiles, focus rings |
+| `--bg` / `--line` | `#f4f8f9` / `#e3eaee` | Page background, borders |
 | Font | Inter Variable, self-hosted | Tight letter-spacing on headings |
 | Radius | 8 / 12 / 18 / 24 px | Inputs, small cards, cards, large cards |
 
-The logo's own azure `#0095eb` and cyan `#00bdcd` are too light for text on white, so they are used only in the logo artwork and in the headline gradient.
-
-**Logo:** the assets are in `client/public/brand/`. The header and footer use the 3D mark (`careerleap-mark.webp`) next to a live-text wordmark, so it stays sharp and also works on navy (the `<Logo light />` prop). `careerleap-logo.webp` is the full artwork, for light backgrounds only. The favicon and Apple touch icon are `icon-32.png` and `icon-180.png`.
+**Logo:** the assets are in `client/public/brand/`. They were recoloured from the original artwork into the site's navy and teal with a lightness-based gradient map, so the 3D shading is kept. The header and footer use the 3D mark (`careerleap-mark.webp`) next to a live-text wordmark, so it stays sharp and also works on navy (the `<Logo light />` prop). `careerleap-logo.webp` is the full artwork, for light backgrounds only. The favicon and Apple touch icon are `icon-32.png` and `icon-180.png`.
 
 **Motion (Material 3):** the tokens are `--ease-standard` `cubic-bezier(0.2,0,0,1)`, `--ease-emph-decel` and `--ease-emph-accel`, with durations of 200, 300, 400 and 500 ms.
 - The hero content rises in on load.
 - Sections reveal with a 70 ms stagger as you scroll.
 - Buttons lift slightly on hover.
+- **Track cards** on hover or keyboard focus:
+  - the card lifts with a deeper shadow
+  - a teal line draws across the top
+  - a soft spotlight follows the pointer
+  - the icon tile fills with teal and tilts
+  - the tags rise one after another
+  - "View Track" gets an underline
+  - the arrow button turns and fills
+  - the stripe on the featured card shifts
 - The mobile menu slides in.
 - The hero card loops through the five simulation stages every 2.2 s. The status pill, progress bar, "Step N of 5", the status card and the "Feedback received" toast all update with it. The loop pauses while the tab is hidden.
 - With reduced motion, every animation is off and the card shows a still frame.
@@ -499,7 +528,7 @@ The logo's own azure `#0095eb` and cyan `#00bdcd` are too light for text on whit
 
 **Needed before promoting the site**
 
-- [ ] **Fill in the legal facts** in `client/src/data/legal.js` (§6a). The Impressum, Privacy Policy and Cookie Policy then publish automatically. Get them legally reviewed first.
+- [ ] **Fill in the legal facts** in `client/src/data/legal.js` (§6a). The Impressum and Privacy Policy then publish automatically. Get them legally reviewed first.
 - [ ] **Push the new homepage** to GitHub so it goes live.
 - [ ] **Set `CLIENT_URL`** on Render to `https://career-leap-academy.vercel.app`.
 
