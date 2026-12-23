@@ -363,7 +363,7 @@ After submitting, the visitor sees a thank-you screen; from the waitlist one, th
 
 ### Team email (with PDF)
 
-Every submission sends **one email to everyone in `NOTIFY_EMAILS`**:
+Every submission sends **one email to the team addresses saved in the script's `NOTIFY_EMAILS` Script Property**. They're kept in Google, not taken from the request, so a leaked key can't be used to email anyone else:
 - The email lists name, email, Career Track, what describes them, the question, which button they came from, the time in Berlin, and whether it's a repeat submission.
 - A one-page PDF of the same details is attached.
 - Reply-To is the person who signed up, so replying answers them directly.
@@ -377,17 +377,22 @@ Visitor ──► POST /api/waitlist ──► MongoDB (always saved first)
 
 - **Why Google and not SMTP:** Render's free plan blocks outgoing SMTP ports, so Google sends the emails over HTTPS. It's free and needs no email-provider account.
 - **Reliability:** if Google is slow or down, the visitor still sees success; the server logs `[report] could not sync …`, and the entry is still in Atlas.
-- **Code:** `server/src/utils/reportSync.js` (sender) and [integrations/google-notify/Code.gs](integrations/google-notify/Code.gs) (receiver). The receiver checks the shared secret.
+- **Code:** `server/src/utils/reportSync.js` (sender) and [integrations/google-notify/Code.gs](integrations/google-notify/Code.gs) (receiver).
+  - The receiver checks the shared secret (spaces around it are ignored).
+  - It limits request size and allows at most 30 emails per 10 minutes.
+  - It uses only the "send email as you" permission.
 - **Limits:** a regular Gmail account can email up to 100 recipients a day. With four recipients that's about 25 submissions a day. A Google Workspace account allows 1,500.
 - **Locally**, notifications are off by default, so testing doesn't email the team.
 
 **One-time setup** (about 5 minutes, in the Google account that should send the emails; the CareerLeap team Gmail is best):
 
 1. Go to https://script.google.com → **New project**. Delete the sample code, paste in all of `integrations/google-notify/Code.gs`, and save.
-2. **Project Settings (gear) → Script Properties → Add script property:** `SECRET` = the same value as `SHEET_WEBHOOK_SECRET` on Render.
-3. In the editor, choose **`testSetup`** and click **Run**. Approve the permission to send email. If Google says the app isn't verified, click *Advanced → Go to … (unsafe)*; that's normal for your own script. A test email with a PDF arrives in that Google account.
+2. **Project Settings (gear) → Script Properties:** add
+   - `SECRET` = the same value as `SHEET_WEBHOOK_SECRET` on Render
+   - `NOTIFY_EMAILS` = the team addresses, comma-separated
+3. In the editor, choose **`testSetup`** and click **Run**. Approve the permission to send email. If Google says the app isn't verified, click *Advanced → Go to … (unsafe)*; that's normal for your own script. A test email with a PDF goes to `NOTIFY_EMAILS`. The log shows the key's length and first 4 characters, so you can compare it with Render.
 4. **Deploy → New deployment → Web app**. Set *Execute as*: **Me** and *Who has access*: **Anyone**, then **Deploy**. Copy the URL that ends in `/exec`.
-5. **Render → careerleap-api → Environment:** set `SHEET_WEBHOOK_URL` to that URL. `SHEET_WEBHOOK_SECRET` and `NOTIFY_EMAILS` are already set. Save.
+5. **Render → careerleap-api → Environment:** set `SHEET_WEBHOOK_URL` to that URL. `SHEET_WEBHOOK_SECRET` must match `SECRET` exactly. (`NOTIFY_EMAILS` on Render is no longer used; the recipients live in the script.) Save.
 6. Submit the live waitlist form with your own email. All four addresses should get the email within seconds.
 
 **Changing the script later:** use **Deploy → Manage deployments → Edit → Version: New version**. This keeps the same URL.
