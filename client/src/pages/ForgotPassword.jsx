@@ -28,7 +28,7 @@ export default function ForgotPassword() {
   if (sent) {
     const devPath = sent.devResetUrl ? new URL(sent.devResetUrl).pathname + new URL(sent.devResetUrl).search : null;
     return (
-      <AuthLayout title="Happens to the best of us." text="We'll get you back to your team in no time.">
+      <AuthLayout app title="Happens to the best of us." text="We'll get you back to your team in no time.">
         <div className="auth-icon"><Icon name="mail" /></div>
         <h1>Check your inbox</h1>
         <p className="sub">If an account exists for <strong>{email}</strong>, we've sent a link to reset your password. The link expires in 1 hour.</p>
@@ -46,7 +46,7 @@ export default function ForgotPassword() {
   }
 
   return (
-    <AuthLayout title="Happens to the best of us." text="We'll get you back to your team in no time.">
+    <AuthLayout app title="Happens to the best of us." text="We'll get you back to your team in no time.">
       <div className="auth-icon"><Icon name="key" /></div>
       <h1>Forgot password?</h1>
       <p className="sub">Enter the email you signed up with and we'll send you a reset link.</p>

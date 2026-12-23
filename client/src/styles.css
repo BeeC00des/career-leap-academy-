@@ -1110,6 +1110,14 @@ a.help-card:hover .help-go svg { transform: translateX(3px); }
   .footer-anim::before { transition: none; transform: scaleX(1); }
 }
 
+/* Account pages while the participant app is off */
+.app-closed { display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; margin-bottom: 20px; border-radius: 10px;
+  background: var(--brand-50); border: 1px solid var(--brand-100); color: var(--ink-2); font-size: 13px; line-height: 1.5; }
+.app-closed svg { color: var(--brand-600); flex: 0 0 auto; margin-top: 1px; }
+.app-closed a { color: var(--brand-600); font-weight: 600; }
+.app-closed.nudge { animation: nudge 420ms var(--ease-standard); }
+@keyframes nudge { 20%, 60% { transform: translateX(-5px); } 40%, 80% { transform: translateX(5px); } }
+
 /* ---------- Responsive ---------- */
 @media (max-width: 1100px) {
   .kpis { grid-template-columns: repeat(2, 1fr); }

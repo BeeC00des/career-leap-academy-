@@ -29,7 +29,7 @@ export default function Login() {
   }
 
   return (
-    <AuthLayout>
+    <AuthLayout app>
       <h1>Welcome back</h1>
       <p className="sub">Log in to continue your career simulation.</p>
       <form className="form" onSubmit={onSubmit} noValidate>
@@ -50,7 +50,7 @@ export default function Login() {
         <label className="check"><input type="checkbox" defaultChecked /> Keep me signed in</label>
         <SubmitButton loading={loading}>Log in</SubmitButton>
       </form>
-      <p className="auth-foot">New to CareerLeap? <Link to="/register">Apply for the next cohort</Link></p>
+      <p className="auth-foot">New to CareerLeap? <Link to="/register">Create an account</Link></p>
     </AuthLayout>
   );
 }

@@ -1,11 +1,18 @@
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import Logo from './Logo.jsx';
 import Icon from './Icon.jsx';
 import { TESTIMONIALS } from '../data/content.js';
 import { LEGAL_PAGES, isPublished } from '../data/legal.js';
+import { APP_ENABLED } from '../config.js';
 
 /** Split-screen layout shared by the waitlist form and the (currently disabled) auth pages. */
-export default function AuthLayout({ children, title, text, points, agenda, variant, quote = TESTIMONIALS[0] }) {
+export default function AuthLayout({ children, title, text, points, agenda, variant, app, quote = TESTIMONIALS[0] }) {
+  // Account pages (app=true) while the participant app is switched off: show the page, but stop the
+  // form from sending and point people to the waitlist. Flip VITE_APP_ENABLED/APP_ENABLED to go live.
+  const closed = app && !APP_ENABLED;
+  const [nudge, setNudge] = useState(0);
+  const stop = (e) => { if (closed) { e.preventDefault(); e.stopPropagation(); setNudge((n) => n + 1); } };
   return (
     <div className={`auth${variant ? ` auth-${variant}` : ''}`}>
       <aside className="auth-side">
@@ -44,8 +51,14 @@ export default function AuthLayout({ children, title, text, points, agenda, vari
         )}
       </aside>
       <main className="auth-main">
-        <div className="auth-card">
+        <div className="auth-card" onSubmitCapture={stop}>
           <Link to="/" className="auth-back"><Icon name="arrowLeft" /> Back to website</Link>
+          {closed && (
+            <div className={`app-closed${nudge ? ' nudge' : ''}`} key={nudge} role="status">
+              <Icon name="info" size={18} />
+              <span>Participant accounts open when the programme launches. <Link to="/waitlist?source=account">Join the Waitlist</Link> to hear first.</span>
+            </div>
+          )}
           {children}
           {/* § 5 DDG / Art. 13 GDPR: Impressum and Privacy Policy reachable from every page, incl. where data is collected */}
           {LEGAL_PAGES.some(isPublished) && (

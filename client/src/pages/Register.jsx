@@ -41,9 +41,9 @@ export default function Register() {
   }
 
   return (
-    <AuthLayout title="Your first role starts here." text="Pick a team, get a team lead and start shipping real work within your first week.">
+    <AuthLayout app title="Practise professional work. Build evidence you can explain." text="Create your CareerLeap account, choose a Career Track and work through realistic professional tasks with feedback.">
       <h1>Create your account</h1>
-      <p className="sub">Apply for the next cohort — it takes less than a minute.</p>
+      <p className="sub">Set up your account in under a minute.</p>
       <form className="form" onSubmit={onSubmit} noValidate>
         <Alert>{error}</Alert>
         <div className="field">

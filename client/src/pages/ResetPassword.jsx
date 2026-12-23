@@ -35,7 +35,7 @@ export default function ResetPassword() {
 
   if (!token) {
     return (
-      <AuthLayout>
+      <AuthLayout app>
         <div className="auth-icon"><Icon name="alert" /></div>
         <h1>Invalid reset link</h1>
         <p className="sub">This link is missing its token. Request a new one to continue.</p>
@@ -45,7 +45,7 @@ export default function ResetPassword() {
   }
 
   return (
-    <AuthLayout title="Fresh start." text="Choose a strong password you haven't used before.">
+    <AuthLayout app title="Fresh start." text="Choose a strong password you haven't used before.">
       <div className="auth-icon"><Icon name="lock" /></div>
       <h1>Set a new password</h1>
       <p className="sub">Your new password must be different from previously used passwords.</p>
