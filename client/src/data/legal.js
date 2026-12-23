@@ -4,22 +4,28 @@
 // only, marked DRAFT with the list of what's missing.
 
 export const COMPANY = {
-  name: 'CareerLeap Academy GbR',
-  representatives: [],          // partners who represent the GbR, e.g. ['Jane Doe', 'John Doe']
-  address: [],                  // e.g. ['Musterstraße 1', '10115 Berlin', 'Germany']
+  name: 'CareerLeap GbR',
+  representatives: ['Solomon Banuba', 'David Yoatse', 'Akua Gyamea Ampem'], // partners who represent the GbR
+  address: ['Oberspreestraße 61c', '12439 Berlin', 'Deutschland / Germany'],
   email: 'info@career-leap.academy', // official contact email
-  phone: '',                    // phone or another fast direct contact (§ 5 DDG)
+  website: 'https://career-leap.academy',
+  phone: '',                    // phone or another fast direct contact (§ 5 DDG) — still needed for the Impressum
   register: '',                 // only if registered as eGbR: 'Gesellschaftsregister, Amtsgericht …, GsR …'
   vatId: '',                    // only if one exists: 'DE…'
-  contentResponsible: '',       // § 18 (2) MStV: name (address = company address)
+  contentResponsible: '',       // § 18 (2) MStV: name (address = company address) — still needed for the Impressum
   dpo: '',                      // data protection officer, only if one is appointed (§ 38 BDSG); leave empty otherwise
 };
 
+// Competent supervisory authority (Berlin, where the GbR is based).
+export const AUTHORITY = {
+  name: 'Berliner Beauftragte für Datenschutz und Informationsfreiheit',
+  address: ['Alt-Moabit 59–61', '10555 Berlin', 'Deutschland / Germany'],
+  website: 'https://www.datenschutz-berlin.de',
+};
+
 export const PROCESSING = {
-  databaseRegion: '',           // MongoDB Atlas cluster region, e.g. 'Frankfurt (EU)' — see Atlas → Cluster
-  retention: '',                // decided rule, e.g. 'until you withdraw consent, or at the latest 24 months after your last submission'
   teamEmailProvider: 'Namecheap Private Email (Namecheap, Inc., USA) and Gmail (Google)', // from the domain's MX records + the team Gmail inboxes
-  updated: '23 December 2026',  // date this text was last checked against the live setup — update on every change
+  updated: { de: 'Dezember 2026', en: 'December 2026' }, // when this text was last checked against the live setup — update on every change
 };
 
 const missing = (pairs) => pairs.filter(([, ok]) => !ok).map(([label]) => label);
@@ -37,10 +43,8 @@ export function impressumMissing() {
 export function privacyMissing() {
   return missing([
     ['controller (representatives + address + email)', COMPANY.representatives.length > 0 && COMPANY.address.length > 0 && COMPANY.email],
-    ['database region', PROCESSING.databaseRegion],
-    ['retention rule', PROCESSING.retention],
     ['team email provider', PROCESSING.teamEmailProvider],
-    ['last-checked date', PROCESSING.updated],
+    ['last-checked date', PROCESSING.updated.en],
   ]);
 }
 

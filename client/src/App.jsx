@@ -1,6 +1,7 @@
 import { Navigate, Route, Routes } from 'react-router-dom';
 import Landing from './pages/Landing.jsx';
 import Waitlist from './pages/Waitlist.jsx';
+import Help from './pages/Help.jsx';
 import { Privacy, Impressum } from './pages/Legal.jsx';
 import Login from './pages/Login.jsx';
 import Register from './pages/Register.jsx';
@@ -16,6 +17,7 @@ export default function App() {
       <Route path="/" element={<Landing />} />
       <Route path="/waitlist" element={<Waitlist />} />
       <Route path="/info-session" element={<Waitlist type="info-session" />} />
+      <Route path="/help" element={<Help />} />
       {/* Policy pages redirect home until their facts in data/legal.js are complete (drafts visible in dev). */}
       <Route path="/privacy" element={<Privacy />} />
       <Route path="/cookies" element={<Navigate to="/privacy" replace />} />

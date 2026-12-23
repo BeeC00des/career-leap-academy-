@@ -279,7 +279,20 @@ In `content.js`, `LINKS` holds `pilotStory`, `about`, `partners` and `contact`. 
 
 ---
 
-## 6a. Policy pages (Privacy Policy and Impressum)
+## 6a. Help Center, Privacy Policy and Impressum
+
+**Help Center** (`/help`, `client/src/pages/Help.jsx`) has three contact cards and a short FAQ:
+- the cards: email info@career-leap.academy, Request an Info Session, and the Berlin address
+- the FAQ is built only from approved homepage content
+
+The footer's **Support** column links to Help Center, Contact Us (`/help#contact`) and every published legal page.
+
+**Privacy Policy status (23 Dec 2026): published.** It is in German, with an English version under a toggle (`/privacy?lang=en`). The controller is CareerLeap GbR (Solomon Banuba, David Yoatse, Akua Gyamea Ampem, Oberspreestraße 61c, 12439 Berlin), and the supervisory authority is the Berlin data protection authority (BlnBDI). It follows the structure the team supplied, corrected to match the site as deployed:
+- hosting is Vercel / Render / Cloudflare, not Namecheap; Namecheap provides only the email and the domain
+- there are no cookies and no analytics
+- the forms collect no phone number
+
+**Impressum: still a draft.** It needs a phone number (or another direct contact) and the person responsible for content (§ 18 MStV) in `legal.js`.
 
 German websites normally have two legal pages, and this site follows that:
 - **Impressum** at `/impressum` (§ 5 DDG and § 18 (2) MStV).

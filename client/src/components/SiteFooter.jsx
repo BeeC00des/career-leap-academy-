@@ -35,18 +35,14 @@ export default function SiteFooter() {
               <li><Link to="/waitlist?source=footer">Join the Waitlist</Link></li>
             </ul>
           </div>
-          {legal.length > 0 && (
-            <div>
-              <h5>Legal</h5>
-              <ul>
-                {legal.map((p) => (
-                  <li key={p.path}>
-                    <Link to={p.path}>{p.label}</Link>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
+          <div>
+            <h5>Support</h5>
+            <ul>
+              <li><Link to="/help">Help Center</Link></li>
+              <li><Link to="/help#contact">Contact Us</Link></li>
+              {legal.map((p) => <li key={p.path}><Link to={p.path}>{p.label}</Link></li>)}
+            </ul>
+          </div>
           {SOCIALS.length > 0 && (
             <div>
               <h5>Follow us</h5>
