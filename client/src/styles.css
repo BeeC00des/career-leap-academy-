@@ -877,6 +877,34 @@ a.help-card:hover .help-go svg { transform: translateX(3px); }
 .auth-card .btn-block svg { width: 16px; height: 16px; transition: transform var(--dur-medium) var(--ease-emph-decel); }
 .auth-card .btn-block:hover svg { transform: translateX(3px); }
 
+/* Info Session form: sections, chips, suggested questions, next steps */
+.form-section { font-size: 11px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--brand-600);
+  display: flex; align-items: center; gap: 10px; margin-top: 4px; }
+.form-section::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+.chips-field { border: 0; padding: 0; margin: 0; min-width: 0; }
+.chips-field legend { font-size: 13px; font-weight: 500; color: var(--ink); padding: 0; margin-bottom: 9px; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { position: relative; display: inline-flex; align-items: center; gap: 6px; padding: 9px 14px; border: 1px solid var(--line); border-radius: 999px;
+  font-size: 13px; color: var(--ink-2); background: var(--surface); cursor: pointer; user-select: none;
+  transition: border-color var(--dur-short) var(--ease-standard), background var(--dur-short) var(--ease-standard), color var(--dur-short) var(--ease-standard), transform var(--dur-short) var(--ease-standard); }
+.chip:hover { border-color: #c9d5dc; }
+.chip:active { transform: scale(.97); }
+.chip input { position: absolute; opacity: 0; pointer-events: none; }
+.chip:has(input:focus-visible) { box-shadow: 0 0 0 4px var(--brand-50); border-color: var(--brand-500); }
+.chip.on { background: var(--brand-50); border-color: var(--brand-500); color: var(--brand-600); font-weight: 500; }
+.chip svg { width: 14px; height: 14px; animation: icon-pop 300ms var(--ease-emph-decel) both; }
+.suggest { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 4px; }
+.suggest-btn { display: inline-flex; align-items: center; gap: 5px; border: 1px dashed #c9d5dc; background: var(--bg); color: var(--ink-2);
+  font: inherit; font-size: 12px; padding: 6px 10px; border-radius: 999px; cursor: pointer;
+  transition: border-color var(--dur-short) var(--ease-standard), color var(--dur-short) var(--ease-standard), background var(--dur-short) var(--ease-standard); }
+.suggest-btn:hover { border-color: var(--brand-500); color: var(--brand-600); background: var(--brand-50); }
+.suggest-btn svg { width: 12px; height: 12px; }
+.counter { font-size: 11px; color: var(--muted); text-align: right; margin-top: -2px; }
+.next-steps { list-style: none; margin: 0 0 24px; padding: 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); display: grid; gap: 10px; }
+.next-steps .muted-h { font-size: 11px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+.next-steps li { display: flex; gap: 10px; align-items: flex-start; font-size: 14px; color: var(--ink-2); }
+.next-steps li span { flex: 0 0 22px; height: 22px; border-radius: 50%; background: var(--brand-500); color: #fff; font-size: 12px; display: grid; place-items: center; }
+
 /* Side panel: soft glow, slowly drifting stripes, key points */
 .auth-glow { position: absolute; width: 560px; height: 560px; left: -160px; top: 30%; border-radius: 50%; pointer-events: none;
   background: radial-gradient(circle, rgba(43,143,155,.22), transparent 65%); animation: glow-drift 14s ease-in-out infinite alternate; }
