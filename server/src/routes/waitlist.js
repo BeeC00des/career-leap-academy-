@@ -3,7 +3,7 @@ import rateLimit from 'express-rate-limit';
 import { TRACKS } from '../models/User.js';
 import WaitlistEntry, { SITUATIONS, WAITLIST_TYPES } from '../models/WaitlistEntry.js';
 import { checkSignupEmail, normalizeEmail } from '../utils/validateEmail.js';
-import { pushSubmission } from '../utils/sheetSync.js';
+import { pushSubmission } from '../utils/reportSync.js';
 
 const router = Router();
 const limiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 10, standardHeaders: true, legacyHeaders: false });
@@ -42,7 +42,7 @@ router.post('/', limiter, async (req, res, next) => {
     );
     res.status(201).json({ ok: true });
 
-    // After responding: copy to the Google Sheet and email the team. Never blocks or fails the
+    // After responding: add to the PDF report and email the team. Never blocks or fails the
     // visitor's submission — it's already safely in MongoDB.
     pushSubmission({
       type,
@@ -54,7 +54,7 @@ router.post('/', limiter, async (req, res, next) => {
       message,
       source,
       repeat: Boolean(result?.lastErrorObject?.updatedExisting),
-    }).catch((err) => console.error(`[sheet] could not sync ${type} submission:`, err.message));
+    }).catch((err) => console.error(`[report] could not sync ${type} submission:`, err.message));
   } catch (err) { next(err); }
 });
 

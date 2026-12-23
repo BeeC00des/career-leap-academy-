@@ -85,7 +85,7 @@ export function Privacy() {
         <p><strong>Recipients (processors):</strong></p>
         <ul>
           <li>MongoDB, Inc. (MongoDB Atlas database), region {val(PROCESSING.databaseRegion, 'database region')}.</li>
-          <li>Google Ireland Ltd. / Google LLC: each request is copied to a Google Sheet and sent as an email to our team.</li>
+          <li>Google Ireland Ltd. / Google LLC: each request is added to a PDF report stored in our Google Drive and sent by email to our team.</li>
           <li>Team mailboxes: {val(PROCESSING.teamEmailProvider, 'email provider')}.</li>
         </ul>
         <p>To check that an email address can receive mail, we look up its domain in public DNS (only the domain is used). To block repeated or automated submissions, your IP address is kept in server memory for 15 minutes (Art. 6(1)(f) GDPR).</p>

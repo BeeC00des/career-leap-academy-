@@ -1,6 +1,7 @@
-// Sends each waitlist / info-session submission to a Google Apps Script web app, which
-// appends it to a Google Sheet (opens in Excel / downloads as .xlsx) and emails the team.
-// See integrations/google-sheets/Code.gs and §7 of "New UI and functionality.md".
+// Sends each waitlist / info-session submission to a Google Apps Script web app, which adds it
+// to an always-current PDF report in Google Drive, emails the team about it, and emails the full
+// PDF on a schedule. See integrations/google-pdf-report/Code.gs and §7 of "New UI and functionality.md".
+// (The env names still say SHEET_ for compatibility with the values already set on Render.)
 //
 // Why not SMTP: Render's free plan blocks outbound SMTP ports, so email goes through Google
 // over HTTPS instead. MongoDB stays the source of truth: if this call fails, the submission is
@@ -13,14 +14,14 @@
 
 let warned = false;
 
-export function sheetSyncEnabled() {
+export function reportSyncEnabled() {
   return Boolean(process.env.SHEET_WEBHOOK_URL && process.env.SHEET_WEBHOOK_SECRET);
 }
 
 export async function pushSubmission(entry) {
-  if (!sheetSyncEnabled()) {
+  if (!reportSyncEnabled()) {
     if (!warned) {
-      console.log('[sheet] SHEET_WEBHOOK_URL / SHEET_WEBHOOK_SECRET not set — skipping Google Sheet + email notification');
+      console.log('[report] SHEET_WEBHOOK_URL / SHEET_WEBHOOK_SECRET not set — skipping PDF report + email notification');
       warned = true;
     }
     return { skipped: true };
