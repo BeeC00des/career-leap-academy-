@@ -198,11 +198,6 @@ export default function Landing() {
               <p>CareerLeap bridges that gap through workplace simulation—giving you a structured environment to practise professional work and build examples you can later use in applications and interviews.</p>
             </div>
           </div>
-          <div className="info-cta reveal">
-            <span className="info-cta-ic"><Icon name="calendar" size={20} /></span>
-            <p><strong>Want to learn more first?</strong> Request an Info Session and we’ll email you the details.</p>
-            <Link to="/info-session?source=home" className="btn btn-primary">Request an Info Session <Icon name="arrowRight" /></Link>
-          </div>
         </div>
       </div>
 
@@ -237,6 +232,11 @@ export default function Landing() {
               </li>
             ))}
           </ol>
+          <div className="info-cta info-cta-dark reveal">
+            <span className="info-cta-ic"><Icon name="calendar" size={20} /></span>
+            <p><strong>Want to see how it works for you?</strong> Request an Info Session and we’ll email you the details.</p>
+            <Link to="/info-session?source=how" className="btn btn-primary">Request an Info Session <Icon name="arrowRight" /></Link>
+          </div>
         </div>
       </section>
 

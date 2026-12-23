@@ -16,7 +16,6 @@ export default function SiteFooter() {
           <div>
             <Logo />
             <p className="tagline">CareerLeap is a Germany-based workplace-simulation and career development academy helping people move from learning skills to practising professional work and building evidence they can explain to employers.</p>
-            <Link to="/info-session?source=footer" className="btn btn-primary footer-cta"><Icon name="calendar" size={16} /> Request an Info Session</Link>
           </div>
           <div>
             <h5>Explore</h5>
@@ -24,7 +23,6 @@ export default function SiteFooter() {
               <li><a href="/#how">How It Works</a></li>
               <li><a href="/#tracks">Career Tracks</a></li>
               <li><a href="/#stories">Stories</a></li>
-              <li><Link to="/info-session?source=footer">Info Session</Link></li>
             </ul>
           </div>
           <div>
@@ -34,6 +32,7 @@ export default function SiteFooter() {
               {LINKS.partners && <li><a href={LINKS.partners}>For Partners</a></li>}
               {LINKS.contact && <li><a href={LINKS.contact}>Contact</a></li>}
               <li><Link to="/waitlist?source=footer">Join the Waitlist</Link></li>
+              <li><Link to="/info-session?source=footer">Request an Info Session</Link></li>
             </ul>
           </div>
           <div>

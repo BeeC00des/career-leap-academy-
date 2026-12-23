@@ -1043,7 +1043,10 @@ a.help-card:hover .help-go svg { transform: translateX(3px); }
 .info-cta-ic { flex: 0 0 42px; height: 42px; border-radius: 12px; display: grid; place-items: center; background: var(--brand-50); color: var(--brand-600); }
 .info-cta .btn svg { transition: transform var(--dur-short) var(--ease-standard); }
 .info-cta .btn:hover svg { transform: translateX(3px); }
-.footer-cta { margin-top: 20px; gap: 8px; }
+.info-cta-dark { margin-top: 56px; position: relative; z-index: 1; background: rgba(255,255,255,.05); border-color: rgba(255,255,255,.12); }
+.info-cta-dark p { color: rgba(255,255,255,.65); }
+.info-cta-dark strong { color: #fff; }
+.info-cta-dark .info-cta-ic { background: rgba(63,166,178,.18); color: var(--brand-400); }
 @media (max-width: 700px) { .info-cta { flex-wrap: wrap; } .info-cta p { flex-basis: calc(100% - 60px); } .info-cta .btn { width: 100%; justify-content: center; } }
 
 /* ---------- Responsive ---------- */
