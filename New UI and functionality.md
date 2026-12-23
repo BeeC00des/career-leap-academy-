@@ -318,10 +318,10 @@ Visitor ──► POST /api/waitlist ──► MongoDB (always saved first)
 - **Why Google and not SMTP:** Render's free plan blocks outgoing SMTP ports, so emails are sent by Google over HTTPS. That's free, and needs no email-provider account.
 - **Reliability:** MongoDB is the source of truth. If Google is slow or down, the visitor still sees success; the server logs `[sheet] could not sync …`, and the entry is still in Atlas.
 - **Code:** `server/src/utils/sheetSync.js` (sender) and [integrations/google-sheets/Code.gs](integrations/google-sheets/Code.gs) (receiver). The receiver checks the shared secret, locks the sheet so two submissions at once can't collide, and stores values that start with `= + - @` as plain text, so they can't run as formulas when opened in Excel.
-- **Limits:** a regular Gmail account can email up to 100 recipients a day. With two recipients per submission, that's about 50 submissions a day before Google stops the emails; the sheet rows still get added. A Google Workspace account allows 1,500 a day.
+- **Limits:** a regular Gmail account can email up to 100 recipients a day. Each address in `NOTIFY_EMAILS` counts, so with three recipients that's about 33 submissions a day before Google stops the emails; the sheet rows still get added. A Google Workspace account allows 1,500 a day.
 - **Locally**, the sheet and emails are off by default, so testing doesn't add rows to the real sheet or email the team.
 
-**One-time setup** (about 10 minutes, in the Google account that should own the sheet):
+**One-time setup** (about 10 minutes, in the Google account that should own the sheet; a shared team account such as the CareerLeap Gmail is best, so the sheet doesn't belong to one person):
 
 1. Go to https://sheets.new and name the spreadsheet, for example **CareerLeap — Waitlist**.
 2. **Extensions → Apps Script.** Delete the sample code, paste in all of `integrations/google-sheets/Code.gs`, and save.
