@@ -9,6 +9,24 @@ const router = Router();
 const limiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 10, standardHeaders: true, legacyHeaders: false });
 
 const clip = (v, n) => String(v ?? '').trim().slice(0, n);
+const LIST_LIMIT = 2000; // most recent entries included in the emailed PDF
+
+/** Everyone who has submitted, oldest first, in the shape the team-email script expects. */
+async function allEntries() {
+  const rows = await WaitlistEntry.find({}, 'type name email track situation message source createdAt updatedAt')
+    .sort({ createdAt: -1 }).limit(LIST_LIMIT).lean();
+  return rows.reverse().map((r) => ({
+    type: r.type,
+    name: r.name,
+    email: r.email,
+    track: TRACKS[r.track] || 'Not sure yet',
+    situation: r.situation === 'other' ? '' : SITUATIONS[r.situation] || '',
+    message: r.message || '',
+    source: r.source || '',
+    firstAt: r.createdAt,
+    updatedAt: r.updatedAt,
+  }));
+}
 
 // POST /api/waitlist — join the waitlist or request an info session
 router.post('/', limiter, async (req, res, next) => {
@@ -42,19 +60,25 @@ router.post('/', limiter, async (req, res, next) => {
     );
     res.status(201).json({ ok: true });
 
-    // After responding: email the team. Never blocks or fails the
-    // visitor's submission — it's already safely in MongoDB.
-    pushSubmission({
-      type,
-      submittedAt: now.toISOString(),
-      name,
-      email,
-      track: TRACKS[track] || 'Not sure yet',
-      situation: situation === 'other' && !SITUATIONS[body.situation] ? '' : SITUATIONS[situation],
-      message,
-      source,
-      repeat: Boolean(result?.lastErrorObject?.updatedExisting),
-    }).catch((err) => console.error(`[report] could not sync ${type} submission:`, err.message));
+    // After responding: email the team, with the full list of everyone so far (oldest first) so
+    // the attached PDF is cumulative. Never blocks or fails the visitor's submission — it's
+    // already safely in MongoDB.
+    const repeat = Boolean(result?.lastErrorObject?.updatedExisting);
+    allEntries()
+      .catch((err) => { console.error('[report] could not load the full list:', err.message); return null; })
+      .then((list) => pushSubmission({
+        type,
+        submittedAt: now.toISOString(),
+        name,
+        email,
+        track: TRACKS[track] || 'Not sure yet',
+        situation: situation === 'other' && !SITUATIONS[body.situation] ? '' : SITUATIONS[situation],
+        message,
+        source,
+        repeat,
+        ...(list ? { list } : {}),
+      }))
+      .catch((err) => console.error(`[report] could not sync ${type} submission:`, err.message));
   } catch (err) { next(err); }
 });
 

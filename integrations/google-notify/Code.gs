@@ -2,8 +2,8 @@
  * CareerLeap — email the team about each waitlist / Info Session submission.
  *
  * The website's API POSTs every submission here. This script emails the details to the
- * addresses saved in this project's Script Properties (NOTIFY_EMAILS), with a one-page PDF
- * of the submission attached. Nothing is stored in Google — the website's database keeps the data.
+ * addresses saved in this project's Script Properties (NOTIFY_EMAILS). Attached is a PDF of
+ * everyone who has signed up so far (the server sends the full list), newest highlighted. Nothing is stored in Google — the website's database keeps the data.
  *
  * No secrets or email addresses live in this file (the repo is public).
  *
@@ -26,7 +26,8 @@
  * After changing this code: Deploy → Manage deployments → Edit → Version: New version (same URL).
  */
 
-var MAX_BODY_BYTES = 20000;      // reject anything bigger than ~20 KB
+var MAX_BODY_BYTES = 1500000;    // reject anything bigger than ~1.5 MB (the full list is included)
+var MAX_LIST = 2000;             // max people listed in the PDF
 var MAX_FIELD = 500;             // max characters per normal field
 var MAX_MESSAGE = 3000;          // max characters for the free-text question
 var RATE_LIMIT = 30;             // max emails ...
@@ -90,15 +91,9 @@ function sendSubmission_(body, notify) {
       '</td><td style="font-size:14px;padding:8px 0;color:#0f1f2a;border-bottom:1px solid #e3eaee;white-space:pre-wrap">' + esc_(r[1]) + '</td></tr>';
   }).join('') + '</table>';
 
-  var pdfHtml = '<!DOCTYPE html><html><head><meta charset="utf-8"></head><body style="font-family:Arial,sans-serif;margin:32px;color:#0f1f2a">' +
-    '<div style="border-bottom:3px solid #2b8f9b;padding-bottom:10px;margin-bottom:18px">' +
-    '<div style="font-size:20px;font-weight:bold;color:#06364a">CareerLeap — ' + esc_(kind) + '</div>' +
-    '<div style="font-size:12px;color:#6b7c88;margin-top:4px">' + esc_(when) + ' (Berlin)</div></div>' + table +
-    '<p style="font-size:10px;color:#6b7c88;margin-top:24px">Confidential — personal data. For the CareerLeap team only.</p></body></html>';
-
-  var fileLabel = String(name || email || 'submission').replace(/[^\w .-]/g, '').slice(0, 60) || 'submission';
-  var pdf = Utilities.newBlob(pdfHtml, MimeType.HTML, 'submission.html').getAs(MimeType.PDF)
-    .setName('CareerLeap ' + kind + ' - ' + fileLabel + '.pdf');
+  var list = buildList_(body, email);
+  var pdf = Utilities.newBlob(listPdfHtml_(list, kind, when), MimeType.HTML, 'list.html').getAs(MimeType.PDF)
+    .setName('CareerLeap sign-ups - ' + Utilities.formatDate(date, 'Europe/Berlin', 'yyyy-MM-dd HH-mm') + '.pdf');
 
   var subjectWho = (name || email || 'unknown').replace(/[\r\n\t]+/g, ' ').slice(0, 80);
   var options = {
@@ -109,7 +104,7 @@ function sendSubmission_(body, notify) {
       ' on the CareerLeap website.</p>' + table +
       '<p style="font:14px Arial,sans-serif;color:#6b7c88">' +
       (email ? 'Reply to this email to answer ' + esc_(name || 'them') + ' directly. ' : '') +
-      'A PDF copy is attached.</p>',
+      'Attached: the full list of everyone so far (' + list.rows.length + ' ' + (list.rows.length === 1 ? 'person' : 'people') + ').</p>',
     attachments: [pdf],
     name: 'CareerLeap Website',
   };
@@ -137,6 +132,58 @@ function testSetup() {
 
 function doGet() {
   return json_({ ok: true, service: 'careerleap-notify' });
+}
+
+/* ---------- full list PDF ---------- */
+
+/** Everyone so far, oldest first. Uses the server's list; falls back to just this submission. */
+function buildList_(body, newEmail) {
+  var src = Array.isArray(body.list) && body.list.length ? body.list.slice(-MAX_LIST) : [body];
+  var rows = src.map(function (x) {
+    var d = new Date(x.firstAt || x.submittedAt || Date.now());
+    if (isNaN(d.getTime())) d = new Date();
+    var u = new Date(x.updatedAt || x.firstAt || x.submittedAt || Date.now());
+    return {
+      type: x.type === 'info-session' ? 'info-session' : 'waitlist',
+      name: clean_(x.name, MAX_FIELD), email: isEmail_(x.email) ? clean_(x.email, 254) : '',
+      track: clean_(x.track, MAX_FIELD), situation: clean_(x.situation, MAX_FIELD),
+      message: clean_(x.message, MAX_MESSAGE), source: clean_(x.source, MAX_FIELD),
+      first: d, updated: isNaN(u.getTime()) ? d : u,
+    };
+  });
+  var newType = body.type === 'info-session' ? 'info-session' : 'waitlist';
+  rows.forEach(function (r) { r.isNew = !!newEmail && r.email.toLowerCase() === newEmail.toLowerCase() && r.type === newType; });
+  return { rows: rows };
+}
+
+function listPdfHtml_(list, kind, when) {
+  var fmt = function (d) { return Utilities.formatDate(d, 'Europe/Berlin', 'd MMM yyyy, HH:mm'); };
+  var section = function (type, title, withQuestion) {
+    var rows = list.rows.filter(function (r) { return r.type === type; });
+    var head = '<tr><th style="width:22px">#</th><th>Name</th><th>Email</th><th>Career Track</th><th>Describes them</th>' +
+      (withQuestion ? '<th>Question</th>' : '') + '<th>Came from</th><th>Signed up</th></tr>';
+    var body = rows.length ? rows.map(function (r, i) {
+      var st = r.isNew ? ' style="background:#dceff1;font-weight:bold"' : '';
+      var upd = r.updated.getTime() - r.first.getTime() > 60000 ? '<br><span class="m">updated ' + esc_(fmt(r.updated)) + '</span>' : '';
+      return '<tr' + st + '><td class="m">' + (i + 1) + '</td><td>' + esc_(r.name) + (r.isNew ? ' <span class="new">NEW</span>' : '') + '</td><td>' + esc_(r.email) +
+        '</td><td>' + esc_(r.track) + '</td><td>' + esc_(r.situation) + '</td>' + (withQuestion ? '<td>' + esc_(r.message) + '</td>' : '') +
+        '<td>' + esc_(r.source) + '</td><td>' + esc_(fmt(r.first)) + upd + '</td></tr>';
+    }).join('') : '<tr><td colspan="8" class="m" style="text-align:center;padding:10px">No entries yet.</td></tr>';
+    return '<h2>' + title + ' <span class="m">(' + rows.length + ')</span></h2><table>' + head + body + '</table>';
+  };
+  var w = list.rows.filter(function (r) { return r.type === 'waitlist'; }).length;
+  return '<!DOCTYPE html><html><head><meta charset="utf-8"><style>' +
+    'body{font-family:Arial,sans-serif;color:#0f1f2a;margin:26px;font-size:10px}' +
+    'h1{font-size:19px;color:#06364a;margin:0}h2{font-size:13px;color:#06364a;margin:20px 0 6px}' +
+    'table{width:100%;border-collapse:collapse}th{background:#06364a;color:#fff;text-align:left;padding:5px;font-size:9px}' +
+    'td{font-size:10px;padding:5px;border-bottom:1px solid #e3eaee;vertical-align:top}.m{color:#6b7c88;font-weight:normal}' +
+    '.new{background:#2b8f9b;color:#fff;font-size:8px;padding:1px 4px;border-radius:3px}' +
+    '</style></head><body>' +
+    '<div style="border-bottom:3px solid #2b8f9b;padding-bottom:8px;margin-bottom:6px"><h1>CareerLeap — Sign-ups so far</h1>' +
+    '<div class="m" style="margin-top:3px">Updated ' + esc_(when) + ' (Berlin) after a new ' + esc_(kind.toLowerCase()) + ' · ' +
+    w + ' on the waitlist, ' + (list.rows.length - w) + ' Info Session request' + (list.rows.length - w === 1 ? '' : 's') + '</div></div>' +
+    section('waitlist', 'Waitlist', false) + section('info-session', 'Info Session requests', true) +
+    '<p class="m" style="font-size:8px;margin-top:18px">Confidential — personal data. For the CareerLeap team only. Highlighted = the new submission.</p></body></html>';
 }
 
 /* ---------- helpers ---------- */

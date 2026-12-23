@@ -365,10 +365,12 @@ After submitting, the visitor sees a thank-you screen; from the waitlist one, th
 
 Every submission sends **one email to the team addresses saved in the script's `NOTIFY_EMAILS` Script Property**. They're kept in Google, not taken from the request, so a leaked key can't be used to email anyone else:
 - The email lists name, email, Career Track, what describes them, the question, which button they came from, the time in Berlin, and whether it's a repeat submission.
-- A one-page PDF of the same details is attached.
+- The attached PDF lists **everyone who has signed up so far**, numbered in order of sign-up, in a Waitlist table and an Info Session table, with the new person highlighted.
+  - The server reads the list from MongoDB (the latest 2,000 entries) and sends it with each submission, so nothing is stored at Google.
+  - If the list can't be loaded, the PDF shows just the new submission.
 - Reply-To is the person who signed up, so replying answers them directly.
 
-Nothing is stored at Google (no sheet, no Drive files). The full list is always in MongoDB Atlas.
+Nothing is stored at Google (no sheet, no Drive files). MongoDB Atlas holds the full list.
 
 ```
 Visitor ──► POST /api/waitlist ──► MongoDB (always saved first)
