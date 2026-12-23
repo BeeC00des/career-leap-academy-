@@ -33,7 +33,11 @@ function Chips({ name, label, options, value, onChange, optional }) {
   );
 }
 /** Numbered form section heading for the Info Session form. */
-const Step = ({ n, children }) => <div className="form-section"><span className="fs-n">{n}</span>{children}</div>;
+const Step = ({ n, done, children }) => (
+  <div className={`form-section${done ? ' done' : ''}`}>
+    <span className="fs-n" key={done ? 'd' : 'n'}>{done ? <Icon name="check" size={12} /> : n}</span>{children}
+  </div>
+);
 
 /** Career Track picker as icon cards (radio group). */
 function TrackCards({ value, onChange }) {
@@ -151,7 +155,7 @@ export default function Waitlist({ type = 'waitlist' }) {
       <p className="sub">{c.sub}</p>
       <form className="form" onSubmit={onSubmit} noValidate>
         <Alert>{error}</Alert>
-        {isInfo && <Step n={1}>About you</Step>}
+        {isInfo && <Step n={1} done={!!form.name.trim() && EMAIL_RE.test(form.email.trim().toLowerCase())}>About you</Step>}
         <div className="field">
           <label htmlFor="name">Full name</label>
           <div className="input-icon"><Icon name="user" />
@@ -166,11 +170,11 @@ export default function Waitlist({ type = 'waitlist' }) {
         </div>
         {isInfo ? (
           <>
-            <Step n={2}>Your interests</Step>
+            <Step n={2} done={form.track !== 'unsure' || !!form.situation}>Your interests</Step>
             <TrackCards value={form.track} onChange={(v) => setForm((f) => ({ ...f, track: v }))} />
             <Chips name="situation" label="Which best describes you?" optional value={form.situation} onChange={(v) => setForm((f) => ({ ...f, situation: v }))}
               options={SITUATIONS} />
-            <Step n={3}>Your questions</Step>
+            <Step n={3} done={!!form.message.trim()}>Your questions</Step>
             <div className="field">
               <label htmlFor="message">What would you like to know? <span className="muted">(optional)</span></label>
               <div className="suggest" aria-label="Suggested questions">

@@ -973,6 +973,10 @@ a.help-card:hover .help-go svg { transform: translateX(3px); }
 .form-section .fs-n { width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; font-size: 11px; letter-spacing: 0;
   background: var(--brand-500); color: #fff; }
 
+.form-section .fs-n { transition: background var(--dur-medium) var(--ease-standard), box-shadow var(--dur-medium) var(--ease-standard); }
+.form-section.done .fs-n { background: var(--brand-600); box-shadow: 0 0 0 4px var(--brand-50); animation: icon-pop 360ms var(--ease-emph-decel) both; }
+.form-section::after { transition: background var(--dur-long) var(--ease-standard); }
+.form-section.done::after { background: linear-gradient(90deg, var(--brand-400), var(--line)); }
 .track-pick { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .tp { position: relative; display: flex; flex-direction: column; gap: 10px; padding: 14px; border: 1px solid var(--line); border-radius: 12px;
   background: var(--surface); cursor: pointer; user-select: none;
