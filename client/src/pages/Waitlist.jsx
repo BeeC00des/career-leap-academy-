@@ -7,6 +7,7 @@ import { api } from '../api.js';
 import { SITUATIONS, TRACKS } from '../data/content.js';
 import { LEGAL_PAGES, isPublished } from '../data/legal.js';
 
+const POINTS = ['4 Career Tracks', 'Guided Workplace Simulation', 'Feedback + Practical Evidence'];
 const PRIVACY_LIVE = isPublished(LEGAL_PAGES[0]);
 
 // Mirrors the server's syntax check (the server also verifies the domain can receive mail).
@@ -78,7 +79,7 @@ export default function Waitlist({ type = 'waitlist' }) {
 
   if (doneEmail) {
     return (
-      <AuthLayout title={c.side} text={c.sideText}>
+      <AuthLayout title={c.side} text={c.sideText} points={POINTS}>
         <div className="auth-icon"><Icon name="checkCircle" /></div>
         <h1>{c.doneTitle}</h1>
         <p className="sub">Thank you, {form.name.trim().split(' ')[0]}. {c.done(doneEmail)}</p>
@@ -91,32 +92,40 @@ export default function Waitlist({ type = 'waitlist' }) {
   }
 
   return (
-    <AuthLayout title={c.side} text={c.sideText}>
+    <AuthLayout title={c.side} text={c.sideText} points={POINTS}>
       <h1>{c.h1}</h1>
       <p className="sub">{c.sub}</p>
       <form className="form" onSubmit={onSubmit} noValidate>
         <Alert>{error}</Alert>
         <div className="field">
           <label htmlFor="name">Full name</label>
+          <div className="input-icon"><Icon name="user" />
           <input id="name" className="input" placeholder="Jane Doe" autoComplete="name" value={form.name} onChange={set('name')} required maxLength={120} />
+          </div>
         </div>
         <div className="field">
           <label htmlFor="email">Email address</label>
+          <div className="input-icon"><Icon name="mail" />
           <input id="email" type="email" className="input" placeholder="name@gmail.com" autoComplete="email" value={form.email} onChange={set('email')} required />
+          </div>
         </div>
         <div className="field">
           <label htmlFor="track">Career Track you’re interested in</label>
-          <select id="track" className="input" value={form.track} onChange={set('track')}>
-            {TRACKS.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
-            <option value="unsure">Not sure yet</option>
-          </select>
+          <div className="input-icon"><Icon name="compass" />
+            <select id="track" className="input" value={form.track} onChange={set('track')}>
+              {TRACKS.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
+              <option value="unsure">Not sure yet</option>
+            </select>
+          </div>
         </div>
         <div className="field">
           <label htmlFor="situation">Which best describes you? <span className="muted">(optional)</span></label>
-          <select id="situation" className="input" value={form.situation} onChange={set('situation')}>
-            <option value="">Select…</option>
-            {SITUATIONS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
-          </select>
+          <div className="input-icon"><Icon name="users" />
+            <select id="situation" className={`input${form.situation ? '' : ' is-empty'}`} value={form.situation} onChange={set('situation')}>
+              <option value="">Select…</option>
+              {SITUATIONS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+            </select>
+          </div>
         </div>
         {type === 'info-session' && (
           <div className="field">
@@ -136,7 +145,7 @@ export default function Waitlist({ type = 'waitlist' }) {
             {PRIVACY_LIVE && <> See our <Link className="link" to="/privacy" target="_blank">Privacy Policy</Link>.</>}
           </span>
         </label>
-        <SubmitButton loading={loading}>{c.button}</SubmitButton>
+        <SubmitButton loading={loading}>{c.button} <Icon name="arrowRight" /></SubmitButton>
       </form>
       <p className="auth-foot">
         {type === 'waitlist'

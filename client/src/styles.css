@@ -802,6 +802,76 @@ textarea.input { height: auto; min-height: 96px; padding: 12px 14px; line-height
 .legal-box p { margin-top: 6px; }
 .auth-legal { margin-top: 32px; display: flex; gap: 18px; font-size: 12px; color: var(--muted); }
 .auth-legal a:hover { color: var(--brand-600); }
+
+/* ---------- Waitlist / Info Session page: refined form + entrance motion ---------- */
+.auth-card h1 { font-size: 32px; letter-spacing: -.02em; }
+.auth-card .sub { margin-bottom: 28px; }
+.form { gap: 20px; }
+.field label { transition: color var(--dur-short) var(--ease-standard); }
+.field:focus-within label { color: var(--brand-600); }
+
+/* One consistent field: same height, padding and text start for inputs and selects */
+.input-icon { position: relative; }
+.input-icon > svg {
+  position: absolute; left: 14px; top: 50%; width: 18px; height: 18px; transform: translateY(-50%);
+  color: #9aa8b2; pointer-events: none; transition: color var(--dur-short) var(--ease-standard);
+}
+.input-icon:focus-within > svg { color: var(--brand-500); }
+.auth-card .input { height: 48px; padding: 0 14px; border-radius: 10px; font-size: 15px; line-height: 46px;
+  transition: border-color var(--dur-short) var(--ease-standard), box-shadow var(--dur-short) var(--ease-standard), background var(--dur-short) var(--ease-standard); }
+.auth-card .input-icon .input { padding-left: 44px; }
+.auth-card textarea.input { height: auto; padding: 12px 14px; line-height: 1.5; }
+.auth-card .input:hover:not(:focus) { border-color: #c9d5dc; }
+.auth-card select.input {
+  appearance: none; -webkit-appearance: none; padding-right: 40px; cursor: pointer;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%236b7c88' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 6l4 4 4-4'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 14px center;
+}
+.auth-card select.input.is-empty { color: #9aa8b2; }
+.auth-card select.input option { color: var(--ink); }
+
+/* Consent as a quiet panel */
+.check.consent { padding: 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); font-size: 13px;
+  transition: border-color var(--dur-short) var(--ease-standard), background var(--dur-short) var(--ease-standard); }
+.check.consent:hover { border-color: #c9d5dc; }
+.check.consent:has(input:checked) { border-color: var(--brand-100); background: var(--brand-50); }
+.check.consent input { width: 18px; height: 18px; margin-top: 1px; }
+
+.auth-card .btn-block { height: 50px; gap: 8px; font-size: 15px; }
+.auth-card .btn-block svg { width: 16px; height: 16px; transition: transform var(--dur-medium) var(--ease-emph-decel); }
+.auth-card .btn-block:hover svg { transform: translateX(3px); }
+
+/* Side panel: soft glow, slowly drifting stripes, key points */
+.auth-glow { position: absolute; width: 560px; height: 560px; left: -160px; top: 30%; border-radius: 50%; pointer-events: none;
+  background: radial-gradient(circle, rgba(43,143,155,.22), transparent 65%); animation: glow-drift 14s ease-in-out infinite alternate; }
+@keyframes glow-drift { to { transform: translate(120px, -60px) scale(1.12); } }
+.auth-side::after { animation: stripes-drift 18s ease-in-out infinite alternate; }
+@keyframes stripes-drift { to { transform: translate(-40px, -30px); } }
+.auth-side > :not(.auth-glow) { position: relative; z-index: 1; }
+.auth-points { list-style: none; margin: 28px 0 0; padding: 0; display: grid; gap: 12px; }
+.auth-points li { display: flex; align-items: center; gap: 12px; font-size: 15px; color: rgba(255,255,255,.88); }
+.auth-points span { width: 24px; height: 24px; border-radius: 8px; display: grid; place-items: center; background: rgba(63,166,178,.18); color: var(--brand-400); }
+
+/* Entrance: side content, then the form, field by field (Material emphasized-decelerate) */
+.auth-side > :not(.auth-glow) { animation: rise var(--dur-long) var(--ease-emph-decel) both; }
+.auth-side > :nth-child(3) > * { animation: rise var(--dur-long) var(--ease-emph-decel) both; }
+.auth-side > :nth-child(3) > :nth-child(2) { animation-delay: 80ms; }
+.auth-side > :nth-child(3) > :nth-child(3) { animation-delay: 160ms; }
+.auth-points li { animation: rise var(--dur-long) var(--ease-emph-decel) both; animation-delay: calc(240ms + var(--n, 0) * 70ms); }
+.auth-points li:nth-child(2) { --n: 1; } .auth-points li:nth-child(3) { --n: 2; }
+.auth-quote { animation: rise-scale 700ms var(--ease-emph-decel) 420ms both; }
+.auth-card > * { animation: rise var(--dur-long) var(--ease-emph-decel) both; }
+.auth-card > :nth-child(2) { animation-delay: 60ms; }
+.auth-card > :nth-child(3) { animation-delay: 110ms; }
+.auth-card .form > * { animation: rise var(--dur-long) var(--ease-emph-decel) both; }
+.auth-card .form > :nth-child(2) { animation-delay: 160ms; }
+.auth-card .form > :nth-child(3) { animation-delay: 210ms; }
+.auth-card .form > :nth-child(4) { animation-delay: 260ms; }
+.auth-card .form > :nth-child(5) { animation-delay: 310ms; }
+.auth-card .form > :nth-child(n+6) { animation-delay: 360ms; }
+.auth-card > :nth-child(n+5) { animation-delay: 420ms; }
+.auth-icon { animation: icon-pop 600ms var(--ease-emph-decel) both !important; }
+@keyframes icon-pop { 0% { opacity: 0; transform: scale(.6); } 60% { transform: scale(1.06); } 100% { opacity: 1; transform: none; } }
 .legal h2 { font-size: 18px; margin-bottom: 10px; }
 .legal p, .legal li { font-size: 15px; color: var(--ink-2); }
 .legal p + p, .legal ul + p { margin-top: 10px; }
