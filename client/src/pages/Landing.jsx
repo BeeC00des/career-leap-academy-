@@ -166,10 +166,9 @@ export default function Landing() {
         <div className="container hero-grid">
           <div>
             <h1 className="h1 hero-title">
-              Practise professional work through workplace simulation. <span className="accent">Build evidence you can explain.</span>
+              Practise professional work. <span className="accent">Build evidence you can explain.</span>
             </h1>
-            <p className="lead">CareerLeap helps students, graduates, career changers and early-career professionals turn what they know into practical experience through structured workplace simulation.</p>
-            <p className="lead lead-2">Choose a Career Track, complete realistic professional tasks, collaborate with others, receive feedback and build evidence you can use in applications and interviews.</p>
+            <p className="lead lead-short">Workplace simulation for students, graduates, career changers and early-career professionals. Choose a Career Track, complete realistic tasks, get feedback and build evidence for applications and interviews.</p>
             <div className="hero-actions">
               <Link to={`${WAITLIST}?source=hero`} className="btn btn-primary">Join the Waitlist <Icon name="arrowUpRight" /></Link>
               <a href="#tracks" className="btn btn-outline">Explore Career Tracks</a>
