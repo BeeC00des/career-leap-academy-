@@ -1,0 +1,58 @@
+// Facts used by the Privacy Policy, Cookie Policy and Impressum.
+// Rule from the handoff: never publish placeholders. A page goes live (route + footer link)
+// only when every fact it needs below is filled in. Until then it is visible in local dev
+// only, marked DRAFT with the list of what's missing.
+
+export const COMPANY = {
+  name: 'CareerLeap Academy GbR',
+  representatives: [],          // partners who represent the GbR, e.g. ['Jane Doe', 'John Doe']
+  address: [],                  // e.g. ['Musterstraße 1', '10115 Berlin', 'Germany']
+  email: '',                    // official contact email, e.g. 'info@career-leap.academy' (confirm)
+  phone: '',                    // phone or another fast direct contact (§ 5 DDG)
+  register: '',                 // only if registered as eGbR: 'Gesellschaftsregister, Amtsgericht …, GsR …'
+  vatId: '',                    // only if one exists: 'DE…'
+  contentResponsible: '',       // § 18 (2) MStV: name (address = company address)
+};
+
+export const PROCESSING = {
+  databaseRegion: '',           // MongoDB Atlas cluster region, e.g. 'Frankfurt (EU)' — see Atlas → Cluster
+  retention: '',                // decided rule, e.g. 'until you withdraw consent, or at the latest 24 months after your last submission'
+  teamEmailProvider: '',        // who hosts the team mailboxes, e.g. 'Google Workspace'
+  updated: '',                  // date this text was last checked, e.g. '1 January 2027'
+};
+
+const missing = (pairs) => pairs.filter(([, ok]) => !ok).map(([label]) => label);
+
+export function impressumMissing() {
+  return missing([
+    ['representing partners', COMPANY.representatives.length > 0],
+    ['business address', COMPANY.address.length > 0],
+    ['contact email', COMPANY.email],
+    ['phone or other direct contact', COMPANY.phone],
+    ['person responsible for content', COMPANY.contentResponsible],
+  ]);
+}
+
+export function privacyMissing() {
+  return missing([
+    ['controller (representatives + address + email)', COMPANY.representatives.length > 0 && COMPANY.address.length > 0 && COMPANY.email],
+    ['database region', PROCESSING.databaseRegion],
+    ['retention rule', PROCESSING.retention],
+    ['team email provider', PROCESSING.teamEmailProvider],
+    ['last-checked date', PROCESSING.updated],
+  ]);
+}
+
+export function cookiesMissing() {
+  return missing([['last-checked date', PROCESSING.updated]]);
+}
+
+export const LEGAL_PAGES = [
+  { path: '/privacy', label: 'Privacy Policy', missing: privacyMissing },
+  { path: '/cookies', label: 'Cookie Policy', missing: cookiesMissing },
+  { path: '/impressum', label: 'Impressum', missing: impressumMissing },
+];
+
+// Published = complete. In local dev, drafts are also reachable so they can be reviewed.
+export const isPublished = (page) => page.missing().length === 0;
+export const isReachable = (page) => isPublished(page) || import.meta.env.DEV;

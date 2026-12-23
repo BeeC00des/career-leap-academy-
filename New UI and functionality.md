@@ -275,7 +275,26 @@ Also:
 
 ### Links that appear only when set
 
-In `content.js`, `LINKS` holds `pilotStory`, `about`, `partners`, `contact`, `privacy`, `cookies` and `impressum`. A link set to `null` is hidden. Social icons work the same way: `SOCIALS` is empty, so none show. Add an entry to show one, for example `{ label: 'LinkedIn', icon: 'linkedin', href: 'https://…' }`. Testimonial photos: add `photo: '<url>'` to Prince's or Deborah's entry.
+In `content.js`, `LINKS` holds `pilotStory`, `about`, `partners` and `contact`. A link set to `null` is hidden. The policy links are handled separately (see §6a). Social icons work the same way: `SOCIALS` is empty, so none show. Add an entry to show one, for example `{ label: 'LinkedIn', icon: 'linkedin', href: 'https://…' }`. Testimonial photos: add `photo: '<url>'` to Prince's or Deborah's entry.
+
+---
+
+## 6a. Policy pages (Privacy, Cookies, Impressum)
+
+The footer's **Legal** column links to `/privacy`, `/cookies` and `/impressum` (`client/src/pages/Legal.jsx`). The text is short and describes only the technology actually deployed: Vercel hosting, Render (Frankfurt) behind Cloudflare, MongoDB Atlas, the Google Sheet and team email, the DNS email check and the 15-minute rate-limit memory. There is no analytics, no tracking and no cookies. Fonts are self-hosted (`@fontsource-variable/inter`), so visitors' browsers make no requests to Google.
+
+**No placeholders go live.** The required facts live in `client/src/data/legal.js` (`COMPANY` and `PROCESSING`). A page is published only when all of its facts are filled in. Until then it is a **draft**: you can see it at `npm run dev`, with a banner listing what's missing, but in production it is hidden from the footer and redirects to `/`.
+
+| Requirement area | Final content | Status |
+|---|---|---|
+| Impressum: name | CareerLeap Academy GbR | Filled in |
+| Impressum: partners / representatives, address, email, phone, person responsible for content (§ 18 MStV) | Needed in `COMPANY` | **Missing** |
+| Impressum: register / VAT ID | Only if one exists | Optional |
+| Privacy: hosting, forms, waitlist, Info Session, processors, transfers, rights, legal bases | Written from the deployed setup | Done |
+| Privacy: Atlas region, retention rule, team mailbox provider, last-updated date | Needed in `PROCESSING` | **Missing** |
+| Cookie Policy | "No cookies or local storage"; mentions the `cl_token` login cookie only if the app is re-enabled | Done (needs the `updated` date) |
+
+Before going live: get a legal review, sign the DPAs (Vercel, Render, MongoDB, Google), and check that Vercel's Hobby plan allows commercial use. Hobby is for non-commercial use only, so move to Pro if needed.
 
 ---
 
@@ -292,7 +311,7 @@ Every Join the Waitlist button opens `/waitlist`. Request an Info Session (final
 | Career Track | Yes | Pre-selected when coming from a track card. Includes "Not sure yet" |
 | Which best describes you? | No | Student, Graduate, Career changer, Early-career professional, Other |
 | What would you like to know? | No | Info Session only |
-| Consent checkbox | Yes | "I agree that CareerLeap may email me about the waitlist and upcoming cohorts. I can unsubscribe at any time." Links to the Privacy Policy once `LINKS.privacy` is set |
+| Consent checkbox | Yes | "I agree that CareerLeap may email me about the waitlist and upcoming cohorts. I can unsubscribe at any time." Links to the Privacy Policy once that page is published (§6a) |
 
 After submitting, the visitor sees a thank-you screen; from the waitlist one, they can also request an Info Session.
 
@@ -406,24 +425,37 @@ When the app launches, cohorts, teams and events should move into their own coll
 - **API hardening:** `helmet` security headers, a 50 kb request limit, validation of every field on the server, and rate limits (waitlist: 10 per 15 minutes per IP; parked auth endpoints: 20).
 - **Email checks:** format, rejection of reserved domains, and a DNS check that the domain can receive mail. If DNS is down, the check lets the submission through, so real visitors are never blocked.
 - **Parked app sessions:** a signed token in an httpOnly, Secure, SameSite=Lax cookie, so scripts on the page can't read it. Passwords use bcrypt; reset tokens are stored only as hashes and expire after 1 hour, and a reset signs out all other sessions.
-- **Personal data (GDPR):** the waitlist stores names, emails and consent times. A Privacy Policy must be linked before the site is promoted (§13).
+- **Personal data (GDPR):** the waitlist stores names, emails and consent times. The Privacy Policy is written but stays hidden until its facts are filled in (§6a).
 
 ---
 
 ## 11. Design system
 
-Tokens are at the top of `client/src/styles.css`. The look is a clean fintech style: deep navy and teal, soft blue-grey backgrounds, rounded cards, uppercase eyebrows. The handoff asks to refine this visual language, not redesign it: minimal, professional, more whitespace and fewer card-heavy sections.
+Tokens are at the top of `client/src/styles.css`. The colours come from the CareerLeap logo: navy "Career" and an azure-to-cyan "Leap". The style is clean and minimal: soft blue-grey backgrounds, rounded cards and uppercase eyebrows.
 
 | Token | Value | Use |
 |---|---|---|
-| `--navy-800` | `#06364a` | Dark band, CTA block, dark buttons |
-| `--teal-500` | `#2b8f9b` | Primary buttons, accents, eyebrows |
-| `--teal-50 / 100` | `#eef7f8 / #dceff1` | Icon tiles, focus rings |
-| `--bg` | `#f4f8f9` | Page background |
-| `--surface` | `#ffffff` | Cards and white sections |
-| `--line` | `#e3eaee` | Borders and dividers |
-| Font | Inter 400–700 | Tight letter-spacing on headings |
+| `--navy-800 / 900` | `#002463 / #00173f` | Dark band, CTA block, waitlist side panel |
+| `--brand-500` | `#0072c6` | Primary buttons, links, accents (4.97:1 on white, AA) |
+| `--brand-600` | `#005fa8` | Hover states |
+| `--brand-400` | `#00d0e7` | Cyan accents on navy only (7.8:1) |
+| `--cyan-600` | `#007c8a` | "Leap" in the wordmark on light backgrounds |
+| `--brand-50 / 100` | `#eef7fd / #d3ecfb` | Icon tiles, focus rings |
+| `--bg` / `--line` | `#f4f8fb` / `#e1e9f1` | Page background, borders |
+| Font | Inter Variable, self-hosted | Tight letter-spacing on headings |
 | Radius | 8 / 12 / 18 / 24 px | Inputs, small cards, cards, large cards |
+
+The logo's own azure `#0095eb` and cyan `#00bdcd` are too light for text on white, so they are used only in the logo artwork and in the headline gradient.
+
+**Logo:** the assets are in `client/public/brand/`. The header and footer use the 3D mark (`careerleap-mark.webp`) next to a live-text wordmark, so it stays sharp and also works on navy (the `<Logo light />` prop). `careerleap-logo.webp` is the full artwork, for light backgrounds only. The favicon and Apple touch icon are `icon-32.png` and `icon-180.png`.
+
+**Motion (Material 3):** the tokens are `--ease-standard` `cubic-bezier(0.2,0,0,1)`, `--ease-emph-decel` and `--ease-emph-accel`, with durations of 200, 300, 400 and 500 ms.
+- The hero content rises in on load.
+- Sections reveal with a 70 ms stagger as you scroll.
+- Buttons lift slightly on hover.
+- The mobile menu slides in.
+- The hero card loops through the five simulation stages every 2.2 s. The status pill, progress bar, "Step N of 5", the status card and the "Feedback received" toast all update with it. The loop pauses while the tab is hidden.
+- With reduced motion, every animation is off and the card shows a still frame.
 
 **Homepage patterns**
 
@@ -467,7 +499,7 @@ Tokens are at the top of `client/src/styles.css`. The look is a clean fintech st
 
 **Needed before promoting the site**
 
-- [ ] **Impressum and Privacy Policy pages**, then set `LINKS.impressum` and `LINKS.privacy`. A German website needs an Impressum, and the waitlist collects personal data. Add `LINKS.cookies` too if cookies or analytics are added.
+- [ ] **Fill in the legal facts** in `client/src/data/legal.js` (§6a). The Impressum, Privacy Policy and Cookie Policy then publish automatically. Get them legally reviewed first.
 - [ ] **Push the new homepage** to GitHub so it goes live.
 - [ ] **Set `CLIENT_URL`** on Render to `https://career-leap-academy.vercel.app`.
 

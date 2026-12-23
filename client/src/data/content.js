@@ -51,10 +51,8 @@ export const LINKS = {
   about: null,
   partners: null,
   contact: null,
-  privacy: null,
-  cookies: null,
-  impressum: null,
 };
+// Privacy Policy, Cookie Policy and Impressum: see data/legal.js (published automatically once complete).
 
 // Only active CareerLeap social accounts, e.g. { label: 'LinkedIn', icon: 'linkedin', href: 'https://…' }.
 export const SOCIALS = [];

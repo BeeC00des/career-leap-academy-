@@ -4,7 +4,10 @@ import AuthLayout from '../components/AuthLayout.jsx';
 import Icon from '../components/Icon.jsx';
 import { Alert, SubmitButton } from '../components/FormBits.jsx';
 import { api } from '../api.js';
-import { LINKS, SITUATIONS, TRACKS } from '../data/content.js';
+import { SITUATIONS, TRACKS } from '../data/content.js';
+import { LEGAL_PAGES, isPublished } from '../data/legal.js';
+
+const PRIVACY_LIVE = isPublished(LEGAL_PAGES[0]);
 
 // Mirrors the server's syntax check (the server also verifies the domain can receive mail).
 const EMAIL_RE = /^[a-z0-9](?:[a-z0-9._%+-]{0,62}[a-z0-9])?@(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,24}$/;
@@ -130,7 +133,7 @@ export default function Waitlist({ type = 'waitlist' }) {
           <input type="checkbox" checked={form.consent} onChange={set('consent')} />
           <span>
             I agree that CareerLeap may email me about the waitlist and upcoming cohorts. I can unsubscribe at any time.
-            {LINKS.privacy && <> See our <a className="link" href={LINKS.privacy}>Privacy Policy</a>.</>}
+            {PRIVACY_LIVE && <> See our <Link className="link" to="/privacy" target="_blank">Privacy Policy</Link>.</>}
           </span>
         </label>
         <SubmitButton loading={loading}>{c.button}</SubmitButton>

@@ -2,9 +2,10 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import Logo from '../components/Logo.jsx';
 import Icon from '../components/Icon.jsx';
+import SiteFooter from '../components/SiteFooter.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 import { APP_ENABLED } from '../config.js';
-import { DIFFERENT, LINKS, PILOT, SOCIALS, STEPS, TESTIMONIALS, TRACKS } from '../data/content.js';
+import { DIFFERENT, LINKS, PILOT, STEPS, TESTIMONIALS, TRACKS } from '../data/content.js';
 
 const WAITLIST = '/waitlist';
 const INFO_SESSION = '/info-session';
@@ -62,16 +63,41 @@ function Nav() {
   );
 }
 
-/* Hero visual: Brief received → Task in progress → Submit for review → Feedback received → Improve */
-const FLOW = [
-  ['Brief received', 'done'],
-  ['Task in progress', 'done'],
-  ['Submit for review', 'now'],
-  ['Feedback received', ''],
-  ['Improve', ''],
+/* Hero visual: the simulation loop plays through
+   Brief received → Task in progress → Submit for review → Feedback received → Improve.
+   The status text slides to each new stage (Material 3 emphasized-decelerate). Visitors who
+   prefer reduced motion see a still frame at "In Review". */
+const FLOW = ['Brief received', 'Task in progress', 'Submit for review', 'Feedback received', 'Improve'];
+const STATUS = [
+  ['Brief received', 'navy'],
+  ['In progress', 'teal'],
+  ['In Review', 'amber'],
+  ['Feedback received', 'green'],
+  ['Improving', 'teal'],
 ];
+const STILL = 2;
+const STEP_MS = 2200;
+
+function useStage() {
+  const [stage, setStage] = useState(STILL);
+  useEffect(() => {
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return undefined;
+    setStage(0);
+    let n = 0;
+    const id = setInterval(() => {
+      if (document.hidden) return;
+      n = (n + 1) % (FLOW.length + 1); // one extra beat on "Improve" before the loop restarts
+      setStage(Math.min(n, FLOW.length - 1));
+    }, STEP_MS);
+    return () => clearInterval(id);
+  }, []);
+  return stage;
+}
 
 function HeroVisual() {
+  const stage = useStage();
+  const [status, tone] = STATUS[stage];
+  const pct = Math.round(((stage + 1) / FLOW.length) * 100);
   return (
     <div className="hero-visual" aria-hidden="true">
       <div className="mock-card mock-main">
@@ -80,29 +106,38 @@ function HeroVisual() {
           <div><div className="mock-name">Junior Data Analyst</div><div className="mock-sub">Data, BI &amp; AI Productivity</div></div>
         </div>
         <div className="mock-box mock-task">
-          <div>
-            <div className="mock-label">Task</div>
-            <div className="mock-task-title">KPI dashboard draft</div>
+          <div className="mock-task-top">
+            <div>
+              <div className="mock-label">Task</div>
+              <div className="mock-task-title">KPI dashboard draft</div>
+            </div>
+            <span className={`pill ${tone} swap-wrap`}><span key={status} className="swap">{status}</span></span>
           </div>
-          <span className="pill amber">In Review</span>
+          <div className="mock-progress">
+            <div className="progress"><span style={{ width: `${pct}%` }} /></div>
+            <span className="mock-step">Step <span key={stage} className="swap">{stage + 1}</span> of {FLOW.length}</span>
+          </div>
         </div>
         <div className="milestones mock-flow">
-          {FLOW.map(([label, state]) => (
-            <div className={`ms ${state}`} key={label}>
-              <span className="b">{state === 'done' && <Icon name="check" />}</span>
-              <div><strong>{label}</strong></div>
-            </div>
-          ))}
+          {FLOW.map((label, i) => {
+            const state = i < stage ? 'done' : i === stage ? 'now' : '';
+            return (
+              <div className={`ms ${state}`} key={label}>
+                <span className="b">{state === 'done' && <Icon name="check" />}</span>
+                <div><strong>{label}</strong></div>
+              </div>
+            );
+          })}
         </div>
       </div>
       <div className="mock-card mock-accent">
         <div className="row">
           <div className="k">Status</div>
-          <div className="v">In Review</div>
+          <div className="v swap-wrap"><span key={status} className="swap">{status}</span></div>
         </div>
         <div className="row foot"><span>CAREERLEAP</span><span>Do → Review → Improve</span></div>
       </div>
-      <div className="mock-card mock-float">
+      <div className={`mock-card mock-float${stage >= 3 ? ' show' : ''}`}>
         <span className="icon-tile"><Icon name="checkCircle" /></span>
         <div><div className="mock-name">Feedback received</div><div className="mock-sub">KPI dashboard draft</div></div>
       </div>
@@ -113,14 +148,13 @@ function HeroVisual() {
 export default function Landing() {
   useReveal();
   useEffect(() => { document.title = 'CareerLeap Academy — Workplace simulation & career development'; }, []);
-  const legal = [['Privacy', LINKS.privacy], ['Cookie Policy', LINKS.cookies], ['Impressum', LINKS.impressum]].filter(([, h]) => h);
 
   return (
     <>
       <Nav />
 
       {/* 02 — HERO */}
-      <section className="hero">
+      <section className="hero hero-enter">
         <div className="container hero-grid">
           <div>
             <h1 className="h1 hero-title">
@@ -166,7 +200,7 @@ export default function Landing() {
           <h2 className="h2 reveal">How the CareerLeap workplace simulation works.</h2>
           <div className="steps">
             {STEPS.map((s, i) => (
-              <div className="step reveal" key={s.title}>
+              <div className="step reveal" key={s.title} style={{ '--i': i }}>
                 <div className="num">{i + 1}</div>
                 <div className="step-label">{s.label}</div>
                 <h4>{s.title}</h4>
@@ -190,7 +224,7 @@ export default function Landing() {
           </div>
           <div className="tracks-grid">
             {TRACKS.map((t, i) => (
-              <Link to={`${WAITLIST}?track=${t.id}&source=track-${t.id}`} className={`track reveal${i === 1 ? ' featured' : ''}`} key={t.id}>
+              <Link to={`${WAITLIST}?track=${t.id}&source=track-${t.id}`} className={`track reveal${i === 1 ? ' featured' : ''}`} key={t.id} style={{ '--i': i }}>
                 <div className="track-top">
                   <div>
                     <h3>{t.name}</h3>
@@ -216,7 +250,7 @@ export default function Landing() {
           </div>
           <div className="why-list">
             {DIFFERENT.map((d, i) => (
-              <div className={`why-item reveal${i === 0 ? ' core' : ''}`} key={d.title}>
+              <div className={`why-item reveal${i === 0 ? ' core' : ''}`} key={d.title} style={{ '--i': i }}>
                 <span className="icon-tile"><Icon name={d.icon} /></span>
                 <div>
                   <h4>{d.title}</h4>
@@ -258,8 +292,8 @@ export default function Landing() {
             <h2 className="h2">What pilot participants valued</h2>
           </div>
           <div className="testimonials">
-            {TESTIMONIALS.map((t) => (
-              <figure className="quote reveal" key={t.name} style={{ margin: 0 }}>
+            {TESTIMONIALS.map((t, i) => (
+              <figure className="quote reveal" key={t.name} style={{ margin: 0, '--i': i }}>
                 <blockquote>{t.quote}</blockquote>
                 <figcaption className="who">
                   {t.photo
@@ -291,48 +325,7 @@ export default function Landing() {
       </section>
 
       {/* 10 — FOOTER */}
-      <footer className="footer">
-        <div className="container">
-          <div className="footer-grid">
-            <div>
-              <Logo />
-              <p className="tagline">CareerLeap is a Germany-based workplace-simulation and career development academy helping people move from learning skills to practising professional work and building evidence they can explain to employers.</p>
-            </div>
-            <div>
-              <h5>Explore</h5>
-              <ul>
-                <li><a href="#how">How It Works</a></li>
-                <li><a href="#tracks">Career Tracks</a></li>
-                <li><a href="#stories">Stories</a></li>
-                <li><Link to={`${INFO_SESSION}?source=footer`}>Info Session</Link></li>
-              </ul>
-            </div>
-            <div>
-              <h5>CareerLeap</h5>
-              <ul>
-                <li><a href={ABOUT}>About</a></li>
-                {LINKS.partners && <li><a href={LINKS.partners}>For Partners</a></li>}
-                {LINKS.contact && <li><a href={LINKS.contact}>Contact</a></li>}
-                <li><Link to={`${WAITLIST}?source=footer`}>Join the Waitlist</Link></li>
-              </ul>
-            </div>
-            {legal.length > 0 && (
-              <div><h5>Legal</h5><ul>{legal.map(([l, h]) => <li key={l}><a href={h}>{l}</a></li>)}</ul></div>
-            )}
-            {SOCIALS.length > 0 && (
-              <div>
-                <h5>Follow us</h5>
-                <div className="socials">
-                  {SOCIALS.map((s) => <a key={s.label} href={s.href} aria-label={s.label} target="_blank" rel="noreferrer"><Icon name={s.icon} /></a>)}
-                </div>
-              </div>
-            )}
-          </div>
-          <div className="footer-bottom">
-            <span>© {new Date().getFullYear()} CareerLeap Academy. All rights reserved.</span>
-          </div>
-        </div>
-      </footer>
+      <SiteFooter />
     </>
   );
 }
