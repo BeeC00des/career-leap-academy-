@@ -16,6 +16,8 @@ services:
         value: "22"
       - key: TRUST_PROXY
         value: "2"
+      - key: APP_ENABLED
+        value: "false"   # participant web app (login/dashboard) off until launch; waitlist always on
       - key: JWT_SECRET
         generateValue: true
       - key: MONGO_URI

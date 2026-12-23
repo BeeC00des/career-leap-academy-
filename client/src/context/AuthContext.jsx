@@ -1,14 +1,16 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { api } from '../api.js';
+import { APP_ENABLED } from '../config.js';
 
 const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(APP_ENABLED);
 
-  // Restore the session from the httpOnly cookie on first load.
+  // Restore the session from the httpOnly cookie on first load (skipped while the app is off).
   useEffect(() => {
+    if (!APP_ENABLED) return;
     api('/auth/me')
       .then((d) => setUser(d.user))
       .catch(() => setUser(null))

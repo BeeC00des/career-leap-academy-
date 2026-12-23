@@ -1,29 +1,60 @@
-// Marketing copy sourced from career-leap.academy, kept in one place so it's easy to edit.
+// Homepage copy — source of truth: "CareerLeap Academy — Homepage Final Locked Content".
+// Implement as written. If wording must change for a technical reason, flag it before publishing.
 
 export const TRACKS = [
-  { id: 'data', name: 'Data, BI & AI Productivity', icon: 'chart', tags: ['Python', 'Data Cleaning', 'NLP/ML Basics', 'Precision & Recall'] },
-  { id: 'it', name: 'IT Systems Administration', icon: 'server', tags: ['Git + One Stack', 'Security Hygiene', 'Deployment Basics'] },
-  { id: 'product', name: 'Product, Project & Business Operations', icon: 'layers', tags: ['User Stories', 'Backlogs', 'Acceptance Criteria', 'Facilitation'] },
-  { id: 'marketing', name: 'Digital Marketing & Growth', icon: 'megaphone', tags: ['User Research', 'Copywriting', 'Recruiting', 'Community-building'] },
+  { id: 'data', name: 'Data, BI & AI Productivity', icon: 'chart', purpose: 'Turn data into decisions.',
+    tags: ['SQL', 'Power BI', 'Data Preparation', 'AI Productivity'] },
+  { id: 'it', name: 'IT Systems Administration', icon: 'server', purpose: 'Support the systems people rely on.',
+    tags: ['Microsoft 365', 'PowerShell', 'Identity & Access', 'User Support'] },
+  { id: 'product', name: 'Product, Project & Business Operations', icon: 'layers', purpose: 'Turn requirements into organised delivery.',
+    tags: ['Requirements', 'Backlogs', 'Process Improvement', 'Delivery'] },
+  { id: 'marketing', name: 'Digital Marketing & Growth', icon: 'megaphone', purpose: 'Turn audience insight into measurable action.',
+    tags: ['Audience Research', 'Content', 'Campaigns', 'Analytics'] },
 ];
 
 export const STEPS = [
-  { title: 'Join as a junior team member', text: 'Pick a track and join a simulated company team as a junior hire.' },
-  { title: 'Work on real company tasks', text: 'Ship real sprint work for 3–6 months, reporting to an industry professional.' },
-  { title: 'Get career coaching', text: 'CV, LinkedIn, interview prep and a job-search strategy built for Germany.' },
-  { title: 'Apply with confidence', text: 'Apply with references, a portfolio and a clear story about your experience.' },
+  { label: 'Start', title: 'Choose your Career Track', text: 'Choose a professional direction and receive a realistic workplace brief.' },
+  { label: 'Work', title: 'Complete practical tasks', text: 'Apply your knowledge to professional deliverables and collaborate where required.' },
+  { label: 'Review', title: 'Receive feedback and improve', text: 'Submit or present your work, receive questions and feedback, then strengthen the result.' },
+  { label: 'Prove', title: 'Build career evidence', text: 'Capture the problem you worked on, what you contributed, the decisions you made, the feedback you received and how your work improved.' },
 ];
 
 export const DIFFERENT = [
-  { icon: 'briefcase', title: 'Real company structure', text: 'Teams, sprints, stand-ups and deadlines — the way work actually happens.' },
-  { icon: 'users', title: 'Industry professionals as leads', text: 'Your team lead works in the field and gives you real feedback.' },
-  { icon: 'globe', title: 'German job market focus', text: 'Built around what German employers look for in junior hires.' },
-  { icon: 'award', title: 'Portfolio + references', text: 'Leave with demonstrable work and people who can vouch for you.' },
+  { icon: 'briefcase', title: 'Workplace simulation', text: 'Practise realistic professional work in a structured environment before you need to explain that experience in an application or interview.' },
+  { icon: 'users', title: 'Connected teamwork', text: 'Work within your Career Track while coordinating with others across the wider simulation.' },
+  { icon: 'message', title: 'Feedback and iteration', text: 'Submit work, receive questions and feedback, then improve it.' },
+  { icon: 'award', title: 'Career evidence', text: 'Build examples that show the problem you worked on, what you contributed, the decisions you made, the feedback you received and how your work improved.' },
 ];
 
+export const PILOT = { joined: 5, completed: 3, withdrew: 2 };
+
+// Homepage: Prince and Deborah only. Add `photo` (approved image URL) to replace the initials.
 export const TESTIMONIALS = [
-  { name: 'Deborah', role: 'IT Systems Administration · Pilot', quote: 'I landed a job after the programme. The career advice was just as valuable as the hands-on work.' },
-  { name: 'Prince', role: 'IT System Administration · Pilot Graduate', quote: 'Everything was project-based, so I finished with work I could actually show employers.' },
-  { name: 'Angela', role: 'IT Infrastructure & DevOps Intern', quote: 'A supportive environment with real tasks. I was contributing to a team from week one.' },
-  { name: 'CareerLeap Volunteer', role: 'Volunteer & Intern', quote: 'I was learning and contributing at the same time — that combination is rare.' },
+  { name: 'Prince', role: 'IT Systems Administration · Pilot Participant',
+    quote: 'The CareerLeap IT Systems Administration Pilot took me beyond theory — building real automation tools gave me the hands-on confidence and proof of skill I needed to move my career forward.' },
+  { name: 'Deborah', role: 'IT Systems Administration · Pilot Participant',
+    quote: 'The most valuable part was the career advice and job-seeking support — I gained real insights into the German job market.' },
 ];
+
+export const SITUATIONS = [
+  ['student', 'Student'],
+  ['graduate', 'Graduate'],
+  ['career-changer', 'Career changer'],
+  ['early-career', 'Early-career professional'],
+  ['other', 'Other'],
+];
+
+// Links that need a live destination. `null` hides the link until the page exists
+// (per the handoff: no filler links). Fill these in as pages go live.
+export const LINKS = {
+  pilotStory: null, // "Read the Pilot Story"
+  about: null,
+  partners: null,
+  contact: null,
+  privacy: null,
+  cookies: null,
+  impressum: null,
+};
+
+// Only active CareerLeap social accounts, e.g. { label: 'LinkedIn', icon: 'linkedin', href: 'https://…' }.
+export const SOCIALS = [];

@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { connectDB, disconnectDB } from './config/db.js';
 import authRoutes from './routes/auth.js';
 import dashboardRoutes from './routes/dashboard.js';
+import waitlistRoutes from './routes/waitlist.js';
 
 if (!process.env.JWT_SECRET) {
   if (process.env.NODE_ENV === 'production') throw new Error('JWT_SECRET is required');
@@ -23,8 +24,16 @@ app.use(express.json({ limit: '50kb' }));
 app.use(cookieParser());
 
 app.get('/api/health', (_req, res) => res.json({ ok: true }));
-app.use('/api/auth', authRoutes);
-app.use('/api/dashboard', dashboardRoutes);
+app.use('/api/waitlist', waitlistRoutes);
+
+// The participant web app (accounts + dashboard) is kept in the codebase but switched off
+// until launch. Set APP_ENABLED=true to bring /api/auth and /api/dashboard back.
+const APP_ENABLED = process.env.APP_ENABLED === 'true';
+if (APP_ENABLED) {
+  app.use('/api/auth', authRoutes);
+  app.use('/api/dashboard', dashboardRoutes);
+}
+console.log(`[app] participant web app ${APP_ENABLED ? 'ENABLED' : 'disabled (waitlist only)'}`);
 app.use('/api', (_req, res) => res.status(404).json({ message: 'Not found' }));
 
 const dist = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../client/dist');

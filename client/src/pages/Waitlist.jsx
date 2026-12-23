@@ -1,0 +1,145 @@
+import { useEffect, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
+import AuthLayout from '../components/AuthLayout.jsx';
+import Icon from '../components/Icon.jsx';
+import { Alert, SubmitButton } from '../components/FormBits.jsx';
+import { api } from '../api.js';
+import { LINKS, SITUATIONS, TRACKS } from '../data/content.js';
+
+// Mirrors the server's syntax check (the server also verifies the domain can receive mail).
+const EMAIL_RE = /^[a-z0-9](?:[a-z0-9._%+-]{0,62}[a-z0-9])?@(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,24}$/;
+
+const COPY = {
+  waitlist: {
+    tab: 'Join the Waitlist — CareerLeap Academy',
+    side: 'Practise professional work. Build evidence you can explain.',
+    sideText: 'Join the waitlist for the next CareerLeap cohort. We’ll let you know when applications open.',
+    h1: 'Join the Waitlist',
+    sub: 'No commitment. We’ll let you know when applications open.',
+    button: 'Join the Waitlist',
+    doneTitle: 'You’re on the waitlist',
+    done: (email) => `We’ll email ${email} when applications for the next cohort open.`,
+  },
+  'info-session': {
+    tab: 'Request an Info Session — CareerLeap Academy',
+    side: 'Want to learn more before you join?',
+    sideText: 'Request an Info Session and we’ll get in touch with details about the programme and how the workplace simulation works.',
+    h1: 'Request an Info Session',
+    sub: 'Tell us a little about yourself and we’ll email you with Info Session details.',
+    button: 'Request an Info Session',
+    doneTitle: 'Request received',
+    done: (email) => `We’ll email ${email} with Info Session details.`,
+  },
+};
+
+export default function Waitlist({ type = 'waitlist' }) {
+  const c = COPY[type];
+  const [params] = useSearchParams();
+  const [form, setForm] = useState({
+    name: '',
+    email: '',
+    track: TRACKS.some((t) => t.id === params.get('track')) ? params.get('track') : 'unsure',
+    situation: '',
+    message: '',
+    consent: false,
+    website: '', // honeypot
+  });
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [doneEmail, setDoneEmail] = useState('');
+  const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value }));
+
+  useEffect(() => { document.title = c.tab; }, [c.tab]);
+  useEffect(() => { setDoneEmail(''); setError(''); }, [type]);
+
+  async function onSubmit(e) {
+    e.preventDefault();
+    setError('');
+    const email = form.email.trim().toLowerCase();
+    if (!form.name.trim()) return setError('Please enter your name.');
+    if (!EMAIL_RE.test(email) || email.includes('..')) return setError('Enter a valid email address, like name@gmail.com.');
+    if (!form.consent) return setError('Please agree to be contacted about CareerLeap.');
+    setLoading(true);
+    try {
+      await api('/waitlist', {
+        method: 'POST',
+        body: { ...form, type, email, name: form.name.trim(), situation: form.situation || 'other', source: params.get('source') || '' },
+      });
+      setDoneEmail(email);
+    } catch (err) {
+      setError(err.status === 429 ? 'Too many attempts. Please try again in a few minutes.' : err.message);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  if (doneEmail) {
+    return (
+      <AuthLayout title={c.side} text={c.sideText}>
+        <div className="auth-icon"><Icon name="checkCircle" /></div>
+        <h1>{c.doneTitle}</h1>
+        <p className="sub">Thank you, {form.name.trim().split(' ')[0]}. {c.done(doneEmail)}</p>
+        <Link to="/" className="btn btn-primary btn-block">Back to website</Link>
+        {type === 'waitlist' && (
+          <p className="auth-foot">Want to learn more first? <Link to="/info-session?source=waitlist-done">Request an Info Session</Link></p>
+        )}
+      </AuthLayout>
+    );
+  }
+
+  return (
+    <AuthLayout title={c.side} text={c.sideText}>
+      <h1>{c.h1}</h1>
+      <p className="sub">{c.sub}</p>
+      <form className="form" onSubmit={onSubmit} noValidate>
+        <Alert>{error}</Alert>
+        <div className="field">
+          <label htmlFor="name">Full name</label>
+          <input id="name" className="input" placeholder="Jane Doe" autoComplete="name" value={form.name} onChange={set('name')} required maxLength={120} />
+        </div>
+        <div className="field">
+          <label htmlFor="email">Email address</label>
+          <input id="email" type="email" className="input" placeholder="name@gmail.com" autoComplete="email" value={form.email} onChange={set('email')} required />
+        </div>
+        <div className="field">
+          <label htmlFor="track">Career Track you’re interested in</label>
+          <select id="track" className="input" value={form.track} onChange={set('track')}>
+            {TRACKS.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
+            <option value="unsure">Not sure yet</option>
+          </select>
+        </div>
+        <div className="field">
+          <label htmlFor="situation">Which best describes you? <span className="muted">(optional)</span></label>
+          <select id="situation" className="input" value={form.situation} onChange={set('situation')}>
+            <option value="">Select…</option>
+            {SITUATIONS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+          </select>
+        </div>
+        {type === 'info-session' && (
+          <div className="field">
+            <label htmlFor="message">What would you like to know? <span className="muted">(optional)</span></label>
+            <textarea id="message" className="input" rows={4} maxLength={1000} value={form.message} onChange={set('message')} />
+          </div>
+        )}
+        {/* Honeypot: hidden from people, tempting to bots. */}
+        <div className="hp" aria-hidden="true">
+          <label htmlFor="website">Website</label>
+          <input id="website" tabIndex={-1} autoComplete="off" value={form.website} onChange={set('website')} />
+        </div>
+        <label className="check consent">
+          <input type="checkbox" checked={form.consent} onChange={set('consent')} />
+          <span>
+            I agree that CareerLeap may email me about the waitlist and upcoming cohorts. I can unsubscribe at any time.
+            {LINKS.privacy && <> See our <a className="link" href={LINKS.privacy}>Privacy Policy</a>.</>}
+          </span>
+        </label>
+        <SubmitButton loading={loading}>{c.button}</SubmitButton>
+      </form>
+      <p className="auth-foot">
+        {type === 'waitlist'
+          ? <>Want to learn more first? <Link to="/info-session">Request an Info Session</Link></>
+          : <>Ready to join? <Link to="/waitlist">Join the Waitlist</Link></>}
+      </p>
+    </AuthLayout>
+  );
+}

@@ -1,11 +1,14 @@
 import { useEffect, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import Logo from '../components/Logo.jsx';
 import Icon from '../components/Icon.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
-import { DIFFERENT, STEPS, TESTIMONIALS, TRACKS } from '../data/content.js';
+import { APP_ENABLED } from '../config.js';
+import { DIFFERENT, LINKS, PILOT, SOCIALS, STEPS, TESTIMONIALS, TRACKS } from '../data/content.js';
 
-const CALENDLY = 'https://calendly.com/';
+const WAITLIST = '/waitlist';
+const INFO_SESSION = '/info-session';
+const ABOUT = LINKS.about || '#about';
 
 function useReveal() {
   useEffect(() => {
@@ -19,6 +22,7 @@ function useReveal() {
   }, []);
 }
 
+/* 01 — HEADER */
 function Nav() {
   const { user } = useAuth();
   const [open, setOpen] = useState(false);
@@ -29,40 +33,43 @@ function Nav() {
     window.addEventListener('scroll', on, { passive: true });
     return () => window.removeEventListener('scroll', on);
   }, []);
-  const links = [['#how', 'How it works'], ['#why', 'Why CareerLeap'], ['#tracks', 'Career Tracks'], ['#stories', 'Stories']];
+  const links = [['#how', 'How It Works'], ['#tracks', 'Career Tracks'], ['#stories', 'Stories'], [ABOUT, 'About']];
+  // Login is shown only while the participant web app is switched on.
+  const login = APP_ENABLED && (user
+    ? <Link to="/dashboard" className="nav-login">Dashboard</Link>
+    : <Link to="/login" className="nav-login">Log in</Link>);
   return (
     <header className={`nav${scrolled ? ' scrolled' : ''}`}>
       <div className="container nav-inner">
         <Logo />
         <nav className="nav-links" aria-label="Primary">
-          {links.map(([h, l]) => <a key={h} href={h}>{l}</a>)}
+          {links.map(([h, l]) => <a key={l} href={h}>{l}</a>)}
         </nav>
         <div className="nav-cta">
-          {user ? (
-            <Link to="/dashboard" className="btn btn-primary btn-sm">Go to dashboard</Link>
-          ) : (
-            <>
-              <Link to="/login" className="btn btn-outline btn-sm">Log in</Link>
-              <Link to="/register" className="btn btn-primary btn-sm">Get started</Link>
-            </>
-          )}
+          {login}
+          <Link to={`${WAITLIST}?source=header`} className="btn btn-primary btn-sm">Join the Waitlist</Link>
         </div>
         <button className="nav-toggle" onClick={() => setOpen((o) => !o)} aria-label="Toggle menu" aria-expanded={open}>
           <Icon name={open ? 'close' : 'menu'} />
         </button>
       </div>
       <div className={`mobile-menu${open ? ' open' : ''}`}>
-        {links.map(([h, l]) => <a key={h} href={h} onClick={() => setOpen(false)}>{l}</a>)}
-        {user ? <Link to="/dashboard" className="btn btn-primary">Go to dashboard</Link> : (
-          <>
-            <Link to="/login" className="btn btn-outline">Log in</Link>
-            <Link to="/register" className="btn btn-primary">Get started</Link>
-          </>
-        )}
+        {links.map(([h, l]) => <a key={l} href={h} onClick={() => setOpen(false)}>{l}</a>)}
+        {login}
+        <Link to={`${WAITLIST}?source=header`} className="btn btn-primary">Join the Waitlist</Link>
       </div>
     </header>
   );
 }
+
+/* Hero visual: Brief received → Task in progress → Submit for review → Feedback received → Improve */
+const FLOW = [
+  ['Brief received', 'done'],
+  ['Task in progress', 'done'],
+  ['Submit for review', 'now'],
+  ['Feedback received', ''],
+  ['Improve', ''],
+];
 
 function HeroVisual() {
   return (
@@ -70,220 +77,194 @@ function HeroVisual() {
       <div className="mock-card mock-main">
         <div className="mock-head">
           <span className="avatar">JD</span>
-          <div><div className="mock-name">Junior Data Analyst</div><div className="mock-sub">Data, BI &amp; AI Team</div></div>
+          <div><div className="mock-name">Junior Data Analyst</div><div className="mock-sub">Data, BI &amp; AI Productivity</div></div>
         </div>
-        <div className="mock-box">
-          <div className="mock-label">Sprint progress · Week 6</div>
-          <div className="mock-value">72%</div>
-          <div className="progress" style={{ marginTop: 10 }}><span style={{ width: '72%' }} /></div>
+        <div className="mock-box mock-task">
+          <div>
+            <div className="mock-label">Task</div>
+            <div className="mock-task-title">KPI dashboard draft</div>
+          </div>
+          <span className="pill amber">In Review</span>
         </div>
-        <div className="task-row active"><span className="l"><Icon name="chart" size={15} /> Clean Q3 dataset</span><span className="radio on" /></div>
-        <div className="task-row"><span className="l"><Icon name="tasks" size={15} /> KPI dashboard draft</span><span className="radio" /></div>
-        <div className="btn btn-dark btn-block btn-sm" style={{ marginTop: 6 }}>Submit to team lead</div>
+        <div className="milestones mock-flow">
+          {FLOW.map(([label, state]) => (
+            <div className={`ms ${state}`} key={label}>
+              <span className="b">{state === 'done' && <Icon name="check" />}</span>
+              <div><strong>{label}</strong></div>
+            </div>
+          ))}
+        </div>
       </div>
       <div className="mock-card mock-accent">
         <div className="row">
-          <div className="k">Programme</div>
-          <div className="v">3–6 months</div>
+          <div className="k">Status</div>
+          <div className="v">In Review</div>
         </div>
-        <div className="row foot"><span>CAREERLEAP</span><span>DE</span></div>
+        <div className="row foot"><span>CAREERLEAP</span><span>Do → Review → Improve</span></div>
       </div>
       <div className="mock-card mock-float">
         <span className="icon-tile"><Icon name="checkCircle" /></span>
-        <div><div className="mock-name">Feedback received</div><div className="mock-sub">From your team lead</div></div>
+        <div><div className="mock-name">Feedback received</div><div className="mock-sub">KPI dashboard draft</div></div>
       </div>
     </div>
   );
 }
 
-function MiniChart() {
-  const pts = [[0, 92], [60, 70], [120, 62], [180, 50], [240, 44], [300, 32], [360, 10]];
-  const line = pts.map(([x, y], i) => `${i ? 'L' : 'M'}${x},${y}`).join(' ');
-  return (
-    <svg viewBox="0 0 360 100" preserveAspectRatio="none" style={{ width: '100%', height: 130 }}>
-      <defs>
-        <linearGradient id="lg" x1="0" x2="0" y1="0" y2="1">
-          <stop offset="0" stopColor="#2b8f9b" stopOpacity=".25" />
-          <stop offset="1" stopColor="#2b8f9b" stopOpacity="0" />
-        </linearGradient>
-      </defs>
-      <path d={`${line} L360,100 L0,100 Z`} fill="url(#lg)" />
-      <path d={line} fill="none" stroke="#2b8f9b" strokeWidth="2" vectorEffect="non-scaling-stroke" />
-    </svg>
-  );
-}
-
 export default function Landing() {
   useReveal();
-  const navigate = useNavigate();
-  const [email, setEmail] = useState('');
+  useEffect(() => { document.title = 'CareerLeap Academy — Workplace simulation & career development'; }, []);
+  const legal = [['Privacy', LINKS.privacy], ['Cookie Policy', LINKS.cookies], ['Impressum', LINKS.impressum]].filter(([, h]) => h);
 
   return (
     <>
       <Nav />
 
-      {/* HERO */}
+      {/* 02 — HERO */}
       <section className="hero">
         <div className="container hero-grid">
           <div>
-            <h1 className="h1">Learn on the job.<br /><span className="accent">Before</span> the job.</h1>
-            <p className="lead">A 3–6 month career simulation where you take a junior role in a real team, report to an industry professional and build experience for the German job market.</p>
-            <form className="hero-actions" onSubmit={(e) => { e.preventDefault(); navigate(`/register?email=${encodeURIComponent(email)}`); }}>
-              <input className="input" type="email" placeholder="Your email address" aria-label="Email address"
-                value={email} onChange={(e) => setEmail(e.target.value)} style={{ maxWidth: 260 }} />
-              <button className="btn btn-primary" type="submit">Apply for next cohort <Icon name="arrowUpRight" /></button>
-            </form>
+            <h1 className="h1 hero-title">
+              Practise professional work through workplace simulation. <span className="accent">Build evidence you can explain.</span>
+            </h1>
+            <p className="lead">CareerLeap helps students, graduates, career changers and early-career professionals turn what they know into practical experience through structured workplace simulation.</p>
+            <p className="lead lead-2">Choose a Career Track, complete realistic professional tasks, collaborate with others, receive feedback and build evidence you can use in applications and interviews.</p>
+            <div className="hero-actions">
+              <Link to={`${WAITLIST}?source=hero`} className="btn btn-primary">Join the Waitlist <Icon name="arrowUpRight" /></Link>
+              <a href="#tracks" className="btn btn-outline">Explore Career Tracks</a>
+            </div>
+            <p className="hero-note">No commitment. We’ll let you know when applications open.</p>
             <div className="badges">
-              <span className="badge"><span className="dot" />3–6 months</span>
-              <span className="badge"><span className="dot" />Real team tasks</span>
-              <span className="badge"><span className="dot" />German market focus</span>
+              <span className="badge"><span className="dot" />4 Career Tracks</span>
+              <span className="badge"><span className="dot" />Guided Workplace Simulation</span>
+              <span className="badge"><span className="dot" />Feedback + Practical Evidence</span>
             </div>
           </div>
           <HeroVisual />
         </div>
       </section>
 
-      {/* OVERLAP FEATURE CARD */}
+      {/* 03 — CAREER GAP */}
       <div className="overlap-bg">
         <div className="container overlap">
-          <div className="feature-card reveal">
-            <div className="feature-top">
-              <div>
-                <span className="eyebrow">Not a bootcamp</span>
-                <h2 className="h2" style={{ fontSize: 'clamp(24px,2.6vw,32px)', fontWeight: 500 }}>Experience that grows<br />with your career.</h2>
-              </div>
-              <p>CareerLeap Org runs four simulation teams. You join one, work like a junior hire, and leave with proof you can do the job.</p>
+          <div className="feature-card gap reveal" id="about">
+            <div>
+              <span className="eyebrow">Why CareerLeap</span>
+              <h2 className="h2">Knowing the skill is only part of the story.</h2>
             </div>
-            <div className="feature-grid">
-              {TRACKS.map((t) => (
-                <div className="feature" key={t.id}>
-                  <Icon name={t.icon} className="ic" strokeWidth={1.5} />
-                  <h4>{t.name}</h4>
-                  <p>{t.tags.slice(0, 2).join(', ')} and more.</p>
-                </div>
-              ))}
+            <div className="gap-copy">
+              <p>A degree, certificate or course can show what you have learned. But employers also want to understand how you apply that knowledge, solve problems, work with others, communicate and respond to feedback.</p>
+              <p>CareerLeap bridges that gap through workplace simulation—giving you a structured environment to practise professional work and build examples you can later use in applications and interviews.</p>
             </div>
           </div>
         </div>
       </div>
 
-      {/* WHY */}
-      <section className="section section-white" id="why">
-        <div className="container">
-          <div className="section-head center reveal">
-            <span className="eyebrow">Why CareerLeap</span>
-            <h2 className="h2" style={{ fontWeight: 500 }}>Why participants choose CareerLeap</h2>
-          </div>
-          <div className="bento">
-            <div className="bento-card reveal">
-              <div className="big-stat">4</div>
-              <h3>Simulation teams with real company structure</h3>
-            </div>
-            <div className="bento-card reveal">
-              <h3>From learning to working — reported to a real team lead</h3>
-              <div className="flow" aria-hidden="true">
-                <span className="node n1"><Icon name="user" /></span>
-                <svg className="arrows" viewBox="0 0 80 24" fill="none" stroke="currentColor" strokeWidth="1.4"><path d="M2 8h74l-6-5M78 16H4l6 5" /></svg>
-                <span className="node n2"><Icon name="briefcase" /></span>
-              </div>
-            </div>
-            <div className="bento-card wide reveal">
-              <div style={{ paddingBottom: 36 }}>
-                <h3>Career coaching included</h3>
-                <p className="small muted">CV, LinkedIn, interview prep and job-search strategy — built for the German job market.</p>
-              </div>
-              <div className="chart-card">
-                <div className="chart-head">
-                  <div><div className="mock-label">Portfolio & experience</div><div className="v">Week 1 → 16</div></div>
-                  <span className="chip">3–6 months <Icon name="chevronDown" size={12} /></span>
-                </div>
-                <MiniChart />
-                <div className="chart-axis"><span>Onboard</span><span>Sprint 1</span><span>Sprint 2</span><span>Project</span><span>Coaching</span><span>Apply</span></div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* HOW IT WORKS */}
+      {/* 04 — HOW IT WORKS */}
       <section className="band-dark" id="how">
         <div className="container">
           <span className="eyebrow light">How the simulation works</span>
-          <h2 className="h2 reveal">Four steps from learner to job-ready junior hire.</h2>
+          <h2 className="h2 reveal">How the CareerLeap workplace simulation works.</h2>
           <div className="steps">
             {STEPS.map((s, i) => (
               <div className="step reveal" key={s.title}>
                 <div className="num">{i + 1}</div>
+                <div className="step-label">{s.label}</div>
                 <h4>{s.title}</h4>
                 <p>{s.text}</p>
               </div>
             ))}
           </div>
+          <div className="loop reveal" aria-label="Do, Review, Improve">
+            <span>Do</span><Icon name="arrowRight" /><span>Review</span><Icon name="arrowRight" /><span>Improve</span>
+          </div>
         </div>
       </section>
 
-      {/* TRACKS */}
+      {/* 05 — CAREER TRACKS */}
       <section className="section section-white" id="tracks">
         <div className="container">
           <div className="section-head center reveal">
-            <span className="eyebrow">Choose your team</span>
-            <h2 className="h2" style={{ fontWeight: 500 }}>Four career tracks.<br />One real team experience.</h2>
-            <p className="lead">Every track runs like a company team — with sprints, deliverables and a professional team lead.</p>
+            <span className="eyebrow">Career Tracks</span>
+            <h2 className="h2">Four professional tracks.<br />One connected workplace simulation.</h2>
+            <p className="lead">Choose the professional direction you want to practise while collaborating with other teams across the wider CareerLeap simulation.</p>
           </div>
-          <div className="stats reveal" style={{ marginBottom: 56 }}>
-            <div className="stat"><div className="v">4</div><div className="k">Simulation teams</div></div>
-            <div className="stat"><div className="v">3–6</div><div className="k">Months programme</div></div>
-            <div className="stat"><div className="v">1:1</div><div className="k">Career coaching</div></div>
-            <div className="stat"><div className="v">DE</div><div className="k">Job-market focus</div></div>
-          </div>
-          <span className="eyebrow" style={{ display: 'block', textAlign: 'center' }}>Career tracks</span>
           <div className="tracks-grid">
             {TRACKS.map((t, i) => (
-              <Link to={`/register?track=${t.id}`} className={`track reveal${i === 1 ? ' featured' : ''}`} key={t.id}>
+              <Link to={`${WAITLIST}?track=${t.id}&source=track-${t.id}`} className={`track reveal${i === 1 ? ' featured' : ''}`} key={t.id}>
                 <div className="track-top">
-                  <h3>{t.name}</h3>
+                  <div>
+                    <h3>{t.name}</h3>
+                    <p className="track-purpose">{t.purpose}</p>
+                  </div>
                   <span className={i === 1 ? '' : 'icon-tile'}><Icon name={t.icon} size={20} /></span>
                 </div>
                 <div className="tags">{t.tags.map((g) => <span className="tag" key={g}>{g}</span>)}</div>
-                <div className="track-foot"><span>View track</span><span className="arrow-btn"><Icon name="arrowRight" /></span></div>
+                <div className="track-foot"><span>View Track</span><span className="arrow-btn"><Icon name="arrowRight" /></span></div>
               </Link>
             ))}
           </div>
         </div>
       </section>
 
-      {/* DIFFERENT */}
-      <section className="section">
-        <div className="container">
-          <div className="section-head center reveal">
-            <span className="eyebrow">Why this is different</span>
-            <h2 className="h2" style={{ fontWeight: 500 }}>Not a bootcamp. A first job.</h2>
+      {/* 06 — WHY CAREERLEAP IS DIFFERENT */}
+      <section className="section" id="why">
+        <div className="container why">
+          <div className="why-head reveal">
+            <span className="eyebrow">Why CareerLeap</span>
+            <h2 className="h2">Built around workplace simulation, feedback and evidence.</h2>
+            <p className="why-statement">Work you can explain, not simply list.</p>
           </div>
-          <div className="diff-grid">
-            {DIFFERENT.map((d) => (
-              <div className="diff reveal" key={d.title}>
+          <div className="why-list">
+            {DIFFERENT.map((d, i) => (
+              <div className={`why-item reveal${i === 0 ? ' core' : ''}`} key={d.title}>
                 <span className="icon-tile"><Icon name={d.icon} /></span>
-                <h4>{d.title}</h4>
-                <p>{d.text}</p>
+                <div>
+                  <h4>{d.title}</h4>
+                  <p>{d.text}</p>
+                </div>
               </div>
             ))}
           </div>
         </div>
       </section>
 
-      {/* STORIES */}
-      <section className="section section-white" id="stories">
+      {/* 07 — FIRST PILOT */}
+      <section className="section section-white" id="pilot">
+        <div className="container pilot">
+          <div className="reveal">
+            <span className="eyebrow">First Pilot</span>
+            <h2 className="h2">Our first pilot helped us improve the model.</h2>
+          </div>
+          <div className="pilot-body reveal">
+            <dl className="pilot-stats">
+              <div><dt>Joined</dt><dd>{PILOT.joined}</dd></div>
+              <div><dt>Completed</dt><dd>{PILOT.completed}</dd></div>
+              <div><dt>Withdrew</dt><dd>{PILOT.withdrew}</dd></div>
+            </dl>
+            <p>We ran our first IT Systems Administration pilot with five participants. Three completed the pilot and two withdrew.</p>
+            <p>We used what we learned to strengthen onboarding, expectations, communication, documentation and participant accountability.</p>
+            <p className="pilot-note">Completion refers to participation in the pilot, not employment or placement outcomes.</p>
+            {LINKS.pilotStory && (
+              <a href={LINKS.pilotStory} className="btn btn-outline">Read the Pilot Story <Icon name="arrowRight" /></a>
+            )}
+          </div>
+        </div>
+      </section>
+
+      {/* 08 — PARTICIPANT STORIES */}
+      <section className="section" id="stories">
         <div className="container">
           <div className="section-head center reveal">
-            <span className="eyebrow">Participant stories</span>
-            <h2 className="h2" style={{ fontWeight: 500 }}>From participants to professionals</h2>
+            <h2 className="h2">What pilot participants valued</h2>
           </div>
           <div className="testimonials">
             {TESTIMONIALS.map((t) => (
               <figure className="quote reveal" key={t.name} style={{ margin: 0 }}>
                 <blockquote>{t.quote}</blockquote>
                 <figcaption className="who">
-                  <span className="avatar round">{t.name[0]}</span>
+                  {t.photo
+                    ? <img className="avatar round" src={t.photo} alt="" width="38" height="38" />
+                    : <span className="avatar round" aria-hidden="true">{t.name[0]}</span>}
                   <div><div className="mock-name">{t.name}</div><div className="mock-sub">{t.role}</div></div>
                 </figcaption>
               </figure>
@@ -292,45 +273,63 @@ export default function Landing() {
         </div>
       </section>
 
-      {/* CTA */}
+      {/* 09 — FINAL CTA */}
       <section className="cta-wrap section-white">
         <div className="container">
           <div className="cta reveal">
             <div>
               <span className="eyebrow light">Next cohort</span>
-              <h2 className="h2">Ready to get the experience employers ask for?</h2>
-              <p>Apply for the next cohort or book a free info session to see if CareerLeap is right for you.</p>
+              <h2 className="h2">Ready to build evidence of how you work?</h2>
+              <p>Join the waitlist for the next CareerLeap cohort, or request an Info Session if you want to learn more about the programme.</p>
             </div>
             <div className="cta-actions">
-              <Link to="/register" className="btn btn-primary">Apply now</Link>
-              <a href={CALENDLY} target="_blank" rel="noreferrer" className="btn btn-ghost-light">Book an info session <Icon name="arrowUpRight" /></a>
+              <Link to={`${WAITLIST}?source=cta`} className="btn btn-primary">Join the Waitlist</Link>
+              <Link to={`${INFO_SESSION}?source=cta`} className="btn btn-ghost-light">Request an Info Session</Link>
             </div>
           </div>
         </div>
       </section>
 
-      {/* FOOTER */}
+      {/* 10 — FOOTER */}
       <footer className="footer">
         <div className="container">
           <div className="footer-grid">
             <div>
               <Logo />
-              <p className="tagline">Learn on the job. Before the job. Career simulations for the German job market.</p>
+              <p className="tagline">CareerLeap is a Germany-based workplace-simulation and career development academy helping people move from learning skills to practising professional work and building evidence they can explain to employers.</p>
             </div>
-            <div><h5>Programmes</h5><ul><li><a href="#tracks">Career Tracks</a></li><li><a href="#">Join as a Team Lead</a></li></ul></div>
-            <div><h5>Company</h5><ul><li><a href="#why">Why CareerLeap</a></li><li><a href="#">Careers</a></li><li><a href="#">Blog</a></li></ul></div>
-            <div><h5>Support</h5><ul><li><a href="#">Help Center</a></li><li><a href="#">Privacy</a></li><li><a href="#">Cookie Policy</a></li><li><a href="#">Impressum</a></li></ul></div>
             <div>
-              <h5>Follow us</h5>
-              <div className="socials">
-                <a href="#" aria-label="LinkedIn"><Icon name="linkedin" /></a>
-                <a href="#" aria-label="Instagram"><Icon name="instagram" /></a>
-              </div>
+              <h5>Explore</h5>
+              <ul>
+                <li><a href="#how">How It Works</a></li>
+                <li><a href="#tracks">Career Tracks</a></li>
+                <li><a href="#stories">Stories</a></li>
+                <li><Link to={`${INFO_SESSION}?source=footer`}>Info Session</Link></li>
+              </ul>
             </div>
+            <div>
+              <h5>CareerLeap</h5>
+              <ul>
+                <li><a href={ABOUT}>About</a></li>
+                {LINKS.partners && <li><a href={LINKS.partners}>For Partners</a></li>}
+                {LINKS.contact && <li><a href={LINKS.contact}>Contact</a></li>}
+                <li><Link to={`${WAITLIST}?source=footer`}>Join the Waitlist</Link></li>
+              </ul>
+            </div>
+            {legal.length > 0 && (
+              <div><h5>Legal</h5><ul>{legal.map(([l, h]) => <li key={l}><a href={h}>{l}</a></li>)}</ul></div>
+            )}
+            {SOCIALS.length > 0 && (
+              <div>
+                <h5>Follow us</h5>
+                <div className="socials">
+                  {SOCIALS.map((s) => <a key={s.label} href={s.href} aria-label={s.label} target="_blank" rel="noreferrer"><Icon name={s.icon} /></a>)}
+                </div>
+              </div>
+            )}
           </div>
           <div className="footer-bottom">
-            <span>© {new Date().getFullYear()} CareerLeap. All rights reserved.</span>
-            <span>Made for the German job market</span>
+            <span>© {new Date().getFullYear()} CareerLeap Academy. All rights reserved.</span>
           </div>
         </div>
       </footer>

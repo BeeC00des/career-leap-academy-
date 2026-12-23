@@ -119,12 +119,23 @@ Career-leap-V1/
 | Path | Access | Page |
 |---|---|---|
 | `/` | public | Landing page |
+| `/waitlist` | public | Join the Waitlist form. Accepts `?track=` and `?source=` |
+| `/info-session` | public | Same form in "Request an Info Session" mode |
 | `/login` | guests only | Log in (redirects to `/dashboard` if already signed in) |
 | `/register` | guests only | Create account. Accepts `?email=` and `?track=` from landing CTAs |
 | `/forgot-password` | guests only | Request a reset link |
 | `/reset-password?token=…` | public | Set a new password |
 | `/dashboard` | signed-in only | Participant dashboard (redirects to `/login`, then returns here) |
 | `*` | — | Redirects to `/` |
+
+**The participant web app is switched off for now.** It is kept in the codebase for launch, behind one flag on each side:
+
+| Where | Flag | Off (default) | On |
+|---|---|---|---|
+| Client (Vercel env or `client/.env`) | `VITE_APP_ENABLED=true` | `/login`, `/register`, `/forgot-password`, `/reset-password` and `/dashboard` are not registered, the header shows no Log in link, and `/register` redirects to `/waitlist` | All routes above work and the header shows Log in |
+| Server (Render env or `server/.env`) | `APP_ENABLED=true` | `/api/auth/*` and `/api/dashboard/*` return 404 | Auth and dashboard API mounted |
+
+Turn both on together. `VITE_` variables are read at build time, so redeploy Vercel after changing it.
 
 ---
 
@@ -153,6 +164,17 @@ All responses are JSON. Errors have the shape `{ "message": "…" }`.
 | PATCH | `/tasks/:id` | `done?: boolean` | Toggles or sets a task. Returns `{ task }` |
 | POST | `/hours` | `hours (0–60)` | Adds hours to the current week. Returns `{ weeklyHours }` |
 
+### Waitlist: `/api/waitlist` (always on)
+
+| Method | Endpoint | Body | Result |
+|---|---|---|---|
+| POST | `/` | `type ('waitlist' \| 'info-session'), name, email, track?, situation?, message?, consent: true, source?` | 201 `{ ok: true }`. 400 with a readable message for a missing name, an invalid or undeliverable email, or no consent |
+
+- The same email can be on the waitlist and on the info-session list once each. Submitting again updates the existing row and still returns 201, so the response never reveals whether an email was already listed.
+- Emails get the same checks as sign-up: format, reserved domains such as example.com, and a DNS mail check.
+- Limited to 10 requests per 15 minutes per IP.
+- A hidden `website` honeypot field silently discards bot submissions.
+
 `GET /api/health` returns `{ ok: true }`.
 
 ---
@@ -174,6 +196,22 @@ All responses are JSON. Errors have the shape `{ "message": "…" }`.
 | passwordChangedAt | Date | Used to invalidate older JWTs |
 | resetPasswordToken | String | SHA-256 hash of the emailed token, `select: false` |
 | resetPasswordExpires | Date | 1 hour after it is issued |
+
+**WaitlistEntry** (`waitlistentries` collection)
+
+| Field | Type | Notes |
+|---|---|---|
+| type | enum | `waitlist`, `info-session` |
+| name | String | required, max 120 |
+| email | String | lowercase. Unique together with `type` |
+| track | enum | a track id, or `unsure` |
+| situation | enum | `student`, `graduate`, `career-changer`, `early-career`, `other` |
+| message | String | info-session question, max 1000 |
+| consentAt | Date | when the person agreed to be contacted |
+| source | String | which button sent them: `header`, `hero`, `cta`, `footer`, `track-<id>` |
+| createdAt / updatedAt | Date | automatic |
+
+To see sign-ups: Atlas → Browse Collections → `careerleap` → `waitlistentries`.
 
 Team lead, events and milestones are currently computed in `routes/dashboard.js`. They are the natural next things to move into their own collections (`cohorts`, `teams`, `events`).
 
@@ -221,16 +259,14 @@ All tokens live at the top of `client/src/styles.css`.
 
 **Patterns taken from the reference:**
 
-- **Hero:** a headline and email capture on the left, layered "product" cards on the right, and faint diagonal shapes in the background.
-- **Overlapping white feature card:** sits across the hero and next section. It has an eyebrow, a two-column heading and a description, and a 4-column icon row (the four tracks).
-- **Bento "Why" grid:**
-  - A big teal stat.
-  - A flow illustration.
-  - A wide card with a chart that sits flush on the bottom edge.
-- **Dark navy "steps" band:** numbered cards whose large numerals fade out.
-- **Choose-plan tiles → track cards:** one featured teal card and three light cards, with an arrow that rotates on hover.
+- **Hero:** headline, two CTAs and badges on the left; layered "product" cards on the right showing the simulation loop; faint diagonal shapes in the background. On phones the cards stack instead of overlapping.
+- **Overlapping white card:** sits across the hero and the next section. Since the locked content it holds the editorial Career Gap section: heading on the left, two paragraphs on the right, no card grid.
+- **Dark navy "steps" band:** numbered cards whose large numerals fade out, then the "Do → Review → Improve" loop.
+- **Track cards (2×2):** one featured teal card and three light cards, with an arrow that rotates on hover.
+- **Editorial list ("Why CareerLeap is different"):** sticky heading and statement on the left, a divided list on the right. The first item, Workplace simulation, is larger and has a filled icon so it reads as the core idea.
+- **Pilot numbers:** three equal-weight figures between hairlines, so none looks like a success rate.
 - **Rounded navy CTA block:** paired primary and ghost buttons.
-- **Footer:** a four-column footer with social icons.
+- **Footer:** brand blurb plus link columns. Columns and social icons appear only when they have live links.
 
 **Responsive breakpoints:**
 
@@ -248,28 +284,37 @@ Reveal animations respect `prefers-reduced-motion`.
 
 ### Landing (`/`)
 
-Content comes from career-leap.academy and lives in `client/src/data/content.js`. The page sections are:
+The copy follows **"CareerLeap Academy — Homepage Final Locked Content"** word for word. It lives in `client/src/data/content.js` (tracks, steps, differentiators, pilot numbers, testimonials, links) and `client/src/pages/Landing.jsx`. Any wording change for a technical reason must be flagged before publishing.
 
-1. **Nav:** How it works, Why CareerLeap, Career Tracks, Stories. Log in / Get started, or "Go to dashboard" when signed in.
-2. **Hero:** "Learn on the job. Before the job."
-   - The email capture leads to `/register?email=…`.
-   - Badges: 3–6 months · Real team tasks · German market focus.
-3. **Feature card:** "Not a bootcamp", showing the four simulation teams.
-4. **Why CareerLeap bento:** 4 teams, the team-lead flow and career coaching.
-5. **How the simulation works:** four steps.
-6. **Choose your team:** stats, then four track cards with skill tags. Each card links to `/register?track=…`.
-7. **Why this is different:**
-   - Real company structure.
-   - Industry leads.
-   - German market focus.
-   - Portfolio and references.
-8. **Participant stories:** Deborah, Prince, Angela and a volunteer.
-9. **CTA:** Apply now, or book an info session (Calendly).
-10. **Footer:**
-    - Programmes.
-    - Company.
-    - Support (Help Center, Privacy, Cookie Policy, Impressum).
-    - Social links.
+Section order (anchor in brackets):
+
+1. **Header:** How It Works · Career Tracks · Stories · About, plus one primary CTA, **Join the Waitlist**. Log in appears only when `VITE_APP_ENABLED=true`.
+2. **Hero:** "Practise professional work through workplace simulation. Build evidence you can explain."
+   - CTAs: Join the Waitlist and Explore Career Tracks.
+   - Badges: 4 Career Tracks · Guided Workplace Simulation · Feedback + Practical Evidence.
+   - The visual shows a Junior Data Analyst working on a KPI dashboard draft, going through Brief received → Task in progress → Submit for review (In Review) → Feedback received → Improve.
+3. **Career Gap** (`#about`): "Knowing the skill is only part of the story." The header's About link points here until an About page exists.
+4. **How it works** (`#how`): Start · Work · Review · Prove, then Do → Review → Improve.
+5. **Career Tracks** (`#tracks`): four 2×2 cards with purpose lines and short tags. **View Track** opens `/waitlist?track=<id>`, because there are no track pages yet.
+6. **Why CareerLeap is different** (`#why`): four items and the statement "Work you can explain, not simply list."
+7. **First Pilot** (`#pilot`): 5 joined · 3 completed · 2 withdrew, shown plainly. **Read the Pilot Story** appears only once `LINKS.pilotStory` is set.
+8. **Participant stories** (`#stories`): Prince and Deborah only. Initials are shown until an approved `photo` URL is added in `content.js`.
+9. **Final CTA:** Join the Waitlist and Request an Info Session.
+10. **Footer:** brand blurb; Explore (How It Works, Career Tracks, Stories, Info Session); CareerLeap (About, For Partners, Contact, Join the Waitlist); Legal (Privacy, Cookie Policy, Impressum); social icons.
+    - Links set to `null` in `LINKS`, and an empty `SOCIALS` list, are hidden, following the "no filler links" rule.
+
+### Waitlist (`/waitlist`, `/info-session`)
+
+- **Layout:** the same split layout as the auth pages, with Prince's quote on the left.
+- **Fields:**
+  - Full name.
+  - Email.
+  - Career Track, pre-selected from `?track=`, with a "Not sure yet" option.
+  - "Which best describes you?" (optional): Student, Graduate, Career changer, Early-career professional, Other.
+  - In info-session mode only, an optional question.
+  - A required consent checkbox. It links to the Privacy Policy once `LINKS.privacy` is set.
+- **After submitting:** a thank-you screen. From the waitlist screen, there's a link to request an Info Session.
+- **Confirmation email:** none is sent yet, because SMTP isn't configured.
 
 ### Auth pages
 
