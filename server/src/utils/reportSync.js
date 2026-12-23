@@ -1,6 +1,6 @@
-// Sends each waitlist / info-session submission to a Google Apps Script web app, which adds it
-// to an always-current PDF report in Google Drive, emails the team about it, and emails the full
-// PDF on a schedule. See integrations/google-pdf-report/Code.gs and §7 of "New UI and functionality.md".
+// Sends each waitlist / info-session submission to a Google Apps Script web app, which emails the
+// details (with a one-page PDF attached) to NOTIFY_EMAILS. See integrations/google-notify/Code.gs
+// and §7 of "New UI and functionality.md".
 // (The env names still say SHEET_ for compatibility with the values already set on Render.)
 //
 // Why not SMTP: Render's free plan blocks outbound SMTP ports, so email goes through Google
@@ -21,7 +21,7 @@ export function reportSyncEnabled() {
 export async function pushSubmission(entry) {
   if (!reportSyncEnabled()) {
     if (!warned) {
-      console.log('[report] SHEET_WEBHOOK_URL / SHEET_WEBHOOK_SECRET not set — skipping PDF report + email notification');
+      console.log('[report] SHEET_WEBHOOK_URL / SHEET_WEBHOOK_SECRET not set — skipping email notification');
       warned = true;
     }
     return { skipped: true };

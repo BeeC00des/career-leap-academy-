@@ -101,7 +101,7 @@ Secrets live only in `server/.env` (git-ignored) and in the Render and Vercel da
 | `APP_ENABLED` | — | `true` turns on the parked participant app's API. Default: off |
 | `TRUST_PROXY` | — | Number of proxies in front of the API: `2` on Render (Vercel + Render), `1` locally. Lets rate limits see each visitor's real IP |
 | `JWT_EXPIRES_IN` | — | Session length. Default `7d` |
-| `SHEET_WEBHOOK_URL` | Live | Google Apps Script web-app URL (ends in `/exec`) that adds each submission to the PDF report and emails the team (§7). The name still says SHEET for compatibility |
+| `SHEET_WEBHOOK_URL` | Live | Google Apps Script web-app URL (ends in `/exec`) that emails the team about each submission (§7). The name still says SHEET for compatibility |
 | `SHEET_WEBHOOK_SECRET` | Live | Shared secret. Must equal the `SECRET` script property in Apps Script. A ready value is in `server/.env` (commented out) |
 | `NOTIFY_EMAILS` | Live | Comma-separated addresses that get an email for every submission. Kept only on Render, because the repo is public |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM` | — | Outgoing email for the parked app. Not set up. Render's free plan blocks SMTP ports, which is why submissions are emailed through Google Apps Script |
@@ -145,7 +145,7 @@ Secrets live only in `server/.env` (git-ignored) and in the Render and Vercel da
 Career-leap-V1/
 ├── package.json                   # root scripts: dev runs API + website together
 ├── render.yaml                    # Render service definition
-├── integrations/google-pdf-report/Code.gs  # Apps Script: submission → PDF report + team email
+├── integrations/google-notify/Code.gs  # Apps Script: submission → team email with PDF
 ├── New UI and functionality.md    # this document
 ├── server/
 │   ├── .env.example               # template for server/.env
@@ -163,7 +163,7 @@ Career-leap-V1/
 │       ├── middleware/auth.js     # session cookie + requireAuth (parked)
 │       └── utils/
 │           ├── validateEmail.js   # email format + "can this domain receive mail?" check
-│           ├── reportSync.js      # sends each submission to the PDF report / email script
+│           ├── reportSync.js      # sends each submission to the team-email script
 │           ├── email.js           # Nodemailer, with console fallback
 │           └── seed.js            # starter dashboard data per track (parked)
 └── client/
@@ -307,7 +307,7 @@ The Privacy Policy covers everything Art. 13 GDPR requires:
 - the controller
 - hosting and server logs (Vercel, Render Frankfurt, Cloudflare) and TLS encryption
 - no cookies or device storage, and self-hosted fonts
-- the waitlist and Info Session forms: the data collected, its purpose, the legal bases, the processors (MongoDB Atlas, the Google Drive PDF report and email, the team mailboxes) and whether giving the data is voluntary
+- the waitlist and Info Session forms: the data collected, its purpose, the legal bases, the processors (MongoDB Atlas, Google for the team email, the team mailboxes) and whether giving the data is voluntary
 - email contact
 - transfers to the USA (DPF or SCCs)
 - retention
@@ -361,50 +361,38 @@ After submitting, the visitor sees a thank-you screen; from the waitlist one, th
 - Spam protection: a hidden honeypot field silently discards bots, and each IP is limited to 10 submissions per 15 minutes.
 - No confirmation email goes to the person who signed up yet.
 
-### PDF report + team email
+### Team email (with PDF)
 
-There's no spreadsheet. Every submission is:
+Every submission sends **one email to everyone in `NOTIFY_EMAILS`**:
+- The email lists name, email, Career Track, what describes them, the question, which button they came from, the time in Berlin, and whether it's a repeat submission.
+- A one-page PDF of the same details is attached.
+- Reply-To is the person who signed up, so replying answers them directly.
 
-1. **added to a PDF report**, "CareerLeap submissions report.pdf", in a Google Drive folder named **CareerLeap Submissions**.
-   - The PDF is rebuilt on every submission, so the copy in Drive is always up to date.
-   - It has a Waitlist table and an Info Session table, newest first, plus a count per Career Track.
-   - A person who submits the same form again is updated in place and marked "(updated)", not listed twice.
-2. **emailed to everyone in `NOTIFY_EMAILS`**, with the details and a link to the latest PDF. Reply-To is set to the person who signed up, so replying answers them directly.
-3. **included in a scheduled report**: every day at 08:00, the full PDF is emailed as an attachment to `NOTIFY_EMAILS`, but only if there were new submissions since the last report. Change `REPORT_HOUR` or `REPORT_EVERY_DAYS` (7 = weekly) at the top of the script, then run `installSchedule`.
+Nothing is stored at Google (no sheet, no Drive files). The full list is always in MongoDB Atlas.
 
 ```
 Visitor ──► POST /api/waitlist ──► MongoDB (always saved first)
-                    └─(after responding)──► Google Apps Script ──► PDF in Drive + email to NOTIFY_EMAILS
-                                              └─(daily 08:00, if new)──► PDF attached, emailed to NOTIFY_EMAILS
+                    └─(after responding)──► Google Apps Script ──► email + PDF to NOTIFY_EMAILS
 ```
 
-- **Why Google and not SMTP:** Render's free plan blocks outgoing SMTP ports, so emails are sent by Google over HTTPS. That's free and needs no email-provider account.
-- **Reliability:** MongoDB is the source of truth. If Google is slow or down, the visitor still sees success; the server logs `[report] could not sync …`, and the entry is still in Atlas.
-- **Code:** `server/src/utils/reportSync.js` (sender) and [integrations/google-pdf-report/Code.gs](integrations/google-pdf-report/Code.gs) (receiver).
-  - The receiver checks the shared secret.
-  - It uses a lock so two submissions at once can't collide.
-  - It keeps the entries in a private `submissions-data.json` in the same folder, and builds the PDF from that file.
-- **Deleting someone on request (GDPR):** delete their entry in `submissions-data.json` in Drive, then run `rebuildReport`. Also delete them in Atlas.
-- **Limits:** a regular Gmail account can email up to 100 recipients a day. Each address in `NOTIFY_EMAILS` counts, so with four recipients that's about 25 emails a day; the PDF still updates after that. A Google Workspace account allows 1,500 a day.
-- **Locally**, the report and emails are off by default, so testing doesn't touch the real report or email the team.
+- **Why Google and not SMTP:** Render's free plan blocks outgoing SMTP ports, so Google sends the emails over HTTPS. It's free and needs no email-provider account.
+- **Reliability:** if Google is slow or down, the visitor still sees success; the server logs `[report] could not sync …`, and the entry is still in Atlas.
+- **Code:** `server/src/utils/reportSync.js` (sender) and [integrations/google-notify/Code.gs](integrations/google-notify/Code.gs) (receiver). The receiver checks the shared secret.
+- **Limits:** a regular Gmail account can email up to 100 recipients a day. With four recipients that's about 25 submissions a day. A Google Workspace account allows 1,500.
+- **Locally**, notifications are off by default, so testing doesn't email the team.
 
-**One-time setup** (about 10 minutes, in the Google account that should own the report; a shared team account such as the CareerLeap Gmail is best):
+**One-time setup** (about 5 minutes, in the Google account that should send the emails; the CareerLeap team Gmail is best):
 
-1. Go to https://script.google.com → **New project**, and name it **CareerLeap PDF report**. Delete the sample code, paste in all of `integrations/google-pdf-report/Code.gs`, and save.
-2. **Project Settings (gear):**
-   - Set **Time zone** to *(GMT+01:00) Berlin*.
-   - Under **Script Properties → Add script property**, add `SECRET` = the same value you put in `SHEET_WEBHOOK_SECRET` on Render.
-3. In the editor, choose **`testSetup`** in the function menu and click **Run**.
-   - Approve the permissions: Drive, sending email and triggers. Google warns that the app isn't verified; click *Advanced → Go to … (unsafe)*, which is normal for your own script.
-   - The **CareerLeap Submissions** folder appears in Drive with a test PDF, a test email arrives, and the daily schedule is installed.
-   - Then run **`removeTestEntries`**.
-4. **Deploy → New deployment →** type **Web app**. Set *Execute as*: **Me** and *Who has access*: **Anyone**, then **Deploy**. Copy the **Web app URL**, which ends in `/exec`.
-5. **Render → careerleap-api → Environment:** set `SHEET_WEBHOOK_URL` to that URL. `SHEET_WEBHOOK_SECRET` and `NOTIFY_EMAILS` are already set. Save; Render redeploys.
-6. Submit the live form once with your own email. The email should arrive within a few seconds, and the PDF in Drive should update.
+1. Go to https://script.google.com → **New project**. Delete the sample code, paste in all of `integrations/google-notify/Code.gs`, and save.
+2. **Project Settings (gear) → Script Properties → Add script property:** `SECRET` = the same value as `SHEET_WEBHOOK_SECRET` on Render.
+3. In the editor, choose **`testSetup`** and click **Run**. Approve the permission to send email. If Google says the app isn't verified, click *Advanced → Go to … (unsafe)*; that's normal for your own script. A test email with a PDF arrives in that Google account.
+4. **Deploy → New deployment → Web app**. Set *Execute as*: **Me** and *Who has access*: **Anyone**, then **Deploy**. Copy the URL that ends in `/exec`.
+5. **Render → careerleap-api → Environment:** set `SHEET_WEBHOOK_URL` to that URL. `SHEET_WEBHOOK_SECRET` and `NOTIFY_EMAILS` are already set. Save.
+6. Submit the live waitlist form with your own email. All four addresses should get the email within seconds.
 
-**Changing the script later:** after editing it, use **Deploy → Manage deployments → Edit → Version: New version**. This keeps the same URL. A *New deployment* would create a new URL, which you'd then have to update on Render.
+**Changing the script later:** use **Deploy → Manage deployments → Edit → Version: New version**. This keeps the same URL.
 
-**Viewing sign-ups:** the PDF in the Drive folder (or the attachment in the daily email), or Atlas → Browse Collections → `careerleap` → `waitlistentries`. Local test sign-ups land in `careerleap-dev` instead.
+**Viewing all sign-ups:** Atlas → Browse Collections → `careerleap` → `waitlistentries`.
 
 ---
 
@@ -569,7 +557,7 @@ Tokens are at the top of `client/src/styles.css`. The palette is the original de
 
 **Recommended**
 
-- [ ] **PDF report + team email:** complete the one-time setup in §7 (the Render secret and `NOTIFY_EMAILS` are already set), then push.
+- [ ] **Team email:** complete the one-time setup in §7 (the Render secret and `NOTIFY_EMAILS` are already set), then push.
 - [ ] Confirmation email to people who join. This could reuse the Apps Script, with `MailApp` sending to the visitor.
 - [ ] Custom domain on Vercel, for example a subdomain of `career-leap.academy`.
 - [ ] Atlas backups, or a paid tier with them, once real sign-ups accumulate.

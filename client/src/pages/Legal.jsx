@@ -137,7 +137,7 @@ function PrivacyDE() {
         <ul>
           <li>Vercel Inc., Render Services, Inc. und Cloudflare, Inc. – Hosting und Auslieferung der Website</li>
           <li>MongoDB, Inc. (MongoDB Atlas) – Speicherung der Formulardaten</li>
-          <li>Google Ireland Ltd. / Google LLC – Aufnahme der Anfragen in einen PDF-Bericht in unserem Google Drive und Benachrichtigung unseres Teams per E-Mail</li>
+          <li>Google Ireland Ltd. / Google LLC – Benachrichtigung unseres Teams per E-Mail über jede Anfrage (die Daten werden dabei nicht bei Google gespeichert, außer in den E-Mails)</li>
           <li>Namecheap, Inc. – E-Mail-Postfach und Domain</li>
         </ul>
         <p>Diese Anbieter haben ihren Sitz in den USA oder übermitteln Daten dorthin. Die Übermittlung erfolgt auf Grundlage des EU-US Data Privacy Framework (Art. 45 DSGVO) bzw. der EU-Standardvertragsklauseln (Art. 46 Abs. 2 lit. c DSGVO).</p>
@@ -240,7 +240,7 @@ function PrivacyEN() {
         <ul>
           <li>Vercel Inc., Render Services, Inc. and Cloudflare, Inc. – hosting and delivery of the website</li>
           <li>MongoDB, Inc. (MongoDB Atlas) – storage of form submissions</li>
-          <li>Google Ireland Ltd. / Google LLC – adding requests to a PDF report in our Google Drive and notifying our team by email</li>
+          <li>Google Ireland Ltd. / Google LLC – notifying our team by email about each request (nothing is stored at Google apart from the emails)</li>
           <li>Namecheap, Inc. – email mailbox and domain</li>
         </ul>
         <p>These providers are based in the USA or transfer data there. Transfers are based on the EU–U.S. Data Privacy Framework (Art. 45 GDPR) or the EU Standard Contractual Clauses (Art. 46(2)(c) GDPR).</p>

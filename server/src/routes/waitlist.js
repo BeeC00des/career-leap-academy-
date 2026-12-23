@@ -42,7 +42,7 @@ router.post('/', limiter, async (req, res, next) => {
     );
     res.status(201).json({ ok: true });
 
-    // After responding: add to the PDF report and email the team. Never blocks or fails the
+    // After responding: email the team. Never blocks or fails the
     // visitor's submission — it's already safely in MongoDB.
     pushSubmission({
       type,
