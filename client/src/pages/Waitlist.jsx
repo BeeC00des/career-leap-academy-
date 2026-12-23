@@ -8,7 +8,11 @@ import { SITUATIONS, TRACKS } from '../data/content.js';
 import { LEGAL_PAGES, isPublished } from '../data/legal.js';
 
 const POINTS = ['4 Career Tracks', 'Guided Workplace Simulation', 'Feedback + Practical Evidence'];
-const INFO_POINTS = ['How the workplace simulation works', 'Which Career Track fits you', 'Answers to your own questions'];
+const AGENDA = [
+  { icon: 'compass', title: 'The four Career Tracks', text: 'What each track involves and which one fits your background.' },
+  { icon: 'tasks', title: 'How the simulation works', text: 'Realistic workplace briefs, tasks, reviews and feedback.' },
+  { icon: 'message', title: 'Your questions', text: 'Anything about the programme, cohorts and next steps.' },
+];
 const SUGGESTIONS = ['How does the workplace simulation work?', 'Which Career Track suits my background?', 'When does the next cohort start?'];
 const NEXT_STEPS = ['We read your request and any question you added.', 'We email you with Info Session details.', 'Join the waitlist whenever you’re ready.'];
 
@@ -22,6 +26,28 @@ function Chips({ name, label, options, value, onChange, optional }) {
           <label key={v} className={`chip${value === v ? ' on' : ''}`}>
             <input type="radio" name={name} value={v} checked={value === v} onChange={() => onChange(value === v && optional ? '' : v)} />
             {value === v && <Icon name="check" size={14} />}{l}
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  );
+}
+/** Numbered form section heading for the Info Session form. */
+const Step = ({ n, children }) => <div className="form-section"><span className="fs-n">{n}</span>{children}</div>;
+
+/** Career Track picker as icon cards (radio group). */
+function TrackCards({ value, onChange }) {
+  const opts = [...TRACKS.map((t) => [t.id, t.name, t.icon, t.purpose]), ['unsure', 'Not sure yet', 'sparkle', 'We’ll help you choose in the session.']];
+  return (
+    <fieldset className="field chips-field">
+      <legend>Which Career Track interests you?</legend>
+      <div className="track-pick" role="radiogroup">
+        {opts.map(([v, name, icon, text], i) => (
+          <label key={v} className={`tp${value === v ? ' on' : ''}${v === 'unsure' ? ' tp-wide' : ''}`} style={{ '--i': i }}>
+            <input type="radio" name="track" value={v} checked={value === v} onChange={() => onChange(v)} />
+            <span className="tp-ic"><Icon name={icon} size={18} /></span>
+            <span className="tp-txt"><strong>{name}</strong><span>{text}</span></span>
+            <span className="tp-check" aria-hidden="true"><Icon name="check" size={12} /></span>
           </label>
         ))}
       </div>
@@ -100,11 +126,11 @@ export default function Waitlist({ type = 'waitlist' }) {
 
   if (doneEmail) {
     return (
-      <AuthLayout title={c.side} text={c.sideText} points={type === 'info-session' ? INFO_POINTS : POINTS}>
+      <AuthLayout title={c.side} text={c.sideText} {...(isInfo ? { agenda: AGENDA, variant: 'info' } : { points: POINTS })}>
         <div className="auth-icon"><Icon name="checkCircle" /></div>
         <h1>{c.doneTitle}</h1>
         <p className="sub">Thank you, {form.name.trim().split(' ')[0]}. {c.done(doneEmail)}</p>
-        {type === 'info-session' && (
+        {isInfo && (
           <ol className="next-steps">
             <li className="muted-h">What happens next</li>
             {NEXT_STEPS.map((t, i) => <li key={t}><span>{i + 1}</span>{t}</li>)}
@@ -119,12 +145,13 @@ export default function Waitlist({ type = 'waitlist' }) {
   }
 
   return (
-    <AuthLayout title={c.side} text={c.sideText} points={type === 'info-session' ? INFO_POINTS : POINTS}>
+    <AuthLayout title={c.side} text={c.sideText} {...(isInfo ? { agenda: AGENDA, variant: 'info' } : { points: POINTS })}>
+      {isInfo && <span className="eyebrow-pill"><Icon name="calendar" size={14} /> Info Session</span>}
       <h1>{c.h1}</h1>
       <p className="sub">{c.sub}</p>
       <form className="form" onSubmit={onSubmit} noValidate>
         <Alert>{error}</Alert>
-        {isInfo && <div className="form-section">About you</div>}
+        {isInfo && <Step n={1}>About you</Step>}
         <div className="field">
           <label htmlFor="name">Full name</label>
           <div className="input-icon"><Icon name="user" />
@@ -139,11 +166,11 @@ export default function Waitlist({ type = 'waitlist' }) {
         </div>
         {isInfo ? (
           <>
-            <div className="form-section">Your interests</div>
-            <Chips name="track" label="Which Career Track interests you?" value={form.track} onChange={(v) => setForm((f) => ({ ...f, track: v }))}
-              options={[...TRACKS.map((t) => [t.id, t.name]), ['unsure', 'Not sure yet']]} />
+            <Step n={2}>Your interests</Step>
+            <TrackCards value={form.track} onChange={(v) => setForm((f) => ({ ...f, track: v }))} />
             <Chips name="situation" label="Which best describes you?" optional value={form.situation} onChange={(v) => setForm((f) => ({ ...f, situation: v }))}
               options={SITUATIONS} />
+            <Step n={3}>Your questions</Step>
             <div className="field">
               <label htmlFor="message">What would you like to know? <span className="muted">(optional)</span></label>
               <div className="suggest" aria-label="Suggested questions">
@@ -196,6 +223,7 @@ export default function Waitlist({ type = 'waitlist' }) {
           </span>
         </label>
         <SubmitButton loading={loading}>{c.button} <Icon name="arrowRight" /></SubmitButton>
+        {isInfo && <p className="form-note"><Icon name="clock" size={13} /> Takes about a minute. No commitment.</p>}
       </form>
       <p className="auth-foot">
         {type === 'waitlist'

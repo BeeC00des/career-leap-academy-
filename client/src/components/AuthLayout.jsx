@@ -5,15 +5,28 @@ import { TESTIMONIALS } from '../data/content.js';
 import { LEGAL_PAGES, isPublished } from '../data/legal.js';
 
 /** Split-screen layout shared by the waitlist form and the (currently disabled) auth pages. */
-export default function AuthLayout({ children, title, text, points, quote = TESTIMONIALS[0] }) {
+export default function AuthLayout({ children, title, text, points, agenda, variant, quote = TESTIMONIALS[0] }) {
   return (
-    <div className="auth">
+    <div className={`auth${variant ? ` auth-${variant}` : ''}`}>
       <aside className="auth-side">
         <span className="auth-glow" aria-hidden="true" />
         <Logo light />
         <div>
           <h2>{title || 'Work you can explain, not simply list.'}</h2>
           <p>{text || 'Practise professional work through workplace simulation and build evidence you can use in applications and interviews.'}</p>
+          {agenda && (
+            <div className="agenda">
+              <div className="agenda-h">What we’ll cover</div>
+              <ol>
+                {agenda.map((a, i) => (
+                  <li key={a.title} style={{ '--i': i }}>
+                    <span className="agenda-ic"><Icon name={a.icon} size={18} /></span>
+                    <div><strong>{a.title}</strong><span>{a.text}</span></div>
+                  </li>
+                ))}
+              </ol>
+            </div>
+          )}
           {points && (
             <ul className="auth-points">
               {points.map((p) => <li key={p}><span><Icon name="check" size={14} /></span>{p}</li>)}
