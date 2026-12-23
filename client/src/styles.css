@@ -370,7 +370,10 @@ section { position: relative; }
 
 /* Footer */
 .footer { background: var(--surface); border-top: 1px solid var(--line); padding: 64px 0 32px; }
-.footer-grid { display: grid; grid-template-columns: 1.4fr repeat(3, 1fr) auto; gap: 40px; margin-bottom: 48px; }
+/* Brand block + equal-width link columns. auto-fit collapses unused tracks, so however many
+   columns are shown (Legal and Follow us appear only when they have content) share the space evenly. */
+.footer-grid { display: grid; grid-template-columns: minmax(0, 1.6fr) repeat(auto-fit, minmax(140px, 1fr)); gap: 40px; margin-bottom: 48px; }
+.footer-grid > :first-child { padding-right: 24px; }
 .footer h5 { margin: 0 0 16px; font-size: 14px; font-weight: 600; }
 .footer ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; font-size: 13px; color: var(--ink-2); }
 .footer ul a:hover { color: var(--brand-600); }
@@ -821,8 +824,10 @@ textarea.input { height: auto; min-height: 96px; padding: 12px 14px; line-height
   .mock-card.mock-main, .mock-card.mock-float { position: relative; left: auto; right: auto; top: auto; bottom: auto; width: 100%; }
   .mock-card.mock-accent { display: none; }
   .mock-card.mock-float { margin-top: 12px; box-shadow: var(--shadow-md); }
-  .footer-grid { grid-template-columns: 1fr 1fr 1fr; }
-  .footer-grid > :first-child { grid-column: 1 / -1; }
+  /* brand on its own row, link columns share the row below equally */
+  .footer-grid { display: flex; flex-wrap: wrap; }
+  .footer-grid > * { flex: 1 1 0; min-width: 140px; }
+  .footer-grid > :first-child { flex-basis: 100%; padding-right: 0; }
 }
 @media (max-width: 900px) {
   .nav-links, .nav-cta { display: none; }
@@ -880,7 +885,7 @@ textarea.input { height: auto; min-height: 96px; padding: 12px 14px; line-height
   .how-head { margin-bottom: 40px; }
   .pilot-stats dd { font-size: 32px; }
   .pilot-stats div + div { padding-left: 16px; }
-  .footer-grid { grid-template-columns: 1fr 1fr; }
+  .footer-grid > :not(:first-child) { flex: 1 1 40%; }
   .hero-visual { max-width: none; }
   .feature-card { padding: 28px 20px; }
   .overlap-bg { padding-bottom: 72px; }
