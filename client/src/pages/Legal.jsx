@@ -298,25 +298,32 @@ export function Privacy() {
 
 export function Impressum() {
   return (
-    <LegalLayout path="/impressum" title="Impressum">
+    <LegalLayout path="/impressum" title="Impressum" subtitle="Legal notice" lang="de">
       <section>
-        <h2>Information according to § 5 DDG (Digitale-Dienste-Gesetz)</h2>
+        <h2>Angaben gemäß § 5 DDG</h2>
         <p>
           {COMPANY.name}<br />
           {lines(COMPANY.address, 'address')}
         </p>
-        <p>Represented by the partners: {COMPANY.representatives.length ? COMPANY.representatives.join(', ') : <Missing>partners</Missing>}</p>
+        <p>Vertreten durch die Gesellschafter / Represented by the partners:<br />{COMPANY.representatives.join(', ')}</p>
       </section>
       <section>
-        <h2>Contact</h2>
-        <p>Email: {val(COMPANY.email, 'email')}<br />Phone: {val(COMPANY.phone, 'phone or other direct contact')}</p>
+        <h2>Kontakt / Contact</h2>
+        <p>
+          E-Mail: <a className="link" href={`mailto:${COMPANY.email}`}>{COMPANY.email}</a><br />
+          {COMPANY.phone && <>Telefon / Phone: {COMPANY.phone}<br /></>}
+          Kontaktseite / Contact page: <Link className="link" to={COMPANY.contactPage}>Help Center – Contact us</Link><br />
+          Website: <a className="link" href={COMPANY.website}>{COMPANY.website.replace('https://', '')}</a>
+        </p>
       </section>
-      {COMPANY.register && <section><h2>Register entry</h2><p>{COMPANY.register}</p></section>}
-      {COMPANY.vatId && <section><h2>VAT ID</h2><p>VAT identification number according to § 27a UStG: {COMPANY.vatId}</p></section>}
-      <section>
-        <h2>Responsible for content according to § 18 (2) MStV</h2>
-        <p>{val(COMPANY.contentResponsible, 'name')}, address as above</p>
-      </section>
+      {COMPANY.register && <section><h2>Registereintrag / Register entry</h2><p>{COMPANY.register}</p></section>}
+      {COMPANY.vatId && <section><h2>Umsatzsteuer-ID / VAT ID</h2><p>Umsatzsteuer-Identifikationsnummer gemäß § 27a UStG: {COMPANY.vatId}</p></section>}
+      {COMPANY.contentResponsible && (
+        <section>
+          <h2>Verantwortlich für den Inhalt nach § 18 Abs. 2 MStV</h2>
+          <p>{COMPANY.contentResponsible}, Anschrift wie oben</p>
+        </section>
+      )}
     </LegalLayout>
   );
 }

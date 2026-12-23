@@ -292,7 +292,10 @@ The footer's **Support** column links to Help Center, Contact Us (`/help#contact
 - there are no cookies and no analytics
 - the forms collect no phone number
 
-**Impressum: still a draft.** It needs a phone number (or another direct contact) and the person responsible for content (§ 18 MStV) in `legal.js`.
+**Impressum: published.** It uses § 5 DDG wording, with the company, address, partners and email.
+- The second direct contact is the Help Center contact page (`COMPANY.contactPage`); a phone number appears too if `COMPANY.phone` is set.
+- § 18 (2) MStV ("responsible for content") applies only to journalistic or editorial content such as a blog or news. Set `COMPANY.contentResponsible` if that's ever added.
+- A register entry and VAT ID appear only once set.
 
 German websites normally have two legal pages, and this site follows that:
 - **Impressum** at `/impressum` (§ 5 DDG and § 18 (2) MStV).

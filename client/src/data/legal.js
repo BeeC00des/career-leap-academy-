@@ -9,10 +9,11 @@ export const COMPANY = {
   address: ['Oberspreestraße 61c', '12439 Berlin', 'Deutschland / Germany'],
   email: 'info@career-leap.academy', // official contact email
   website: 'https://career-leap.academy',
-  phone: '',                    // phone or another fast direct contact (§ 5 DDG) — still needed for the Impressum
+  phone: '',                    // optional: phone number, shown in the Impressum if set
+  contactPage: '/help#contact', // second fast, direct contact route besides email (§ 5 (1) no. 2 DDG): our contact page
   register: '',                 // only if registered as eGbR: 'Gesellschaftsregister, Amtsgericht …, GsR …'
   vatId: '',                    // only if one exists: 'DE…'
-  contentResponsible: '',       // § 18 (2) MStV: name (address = company address) — still needed for the Impressum
+  contentResponsible: '',       // § 18 (2) MStV: only needed for journalistic-editorial content (e.g. a blog/news); shown if set
   dpo: '',                      // data protection officer, only if one is appointed (§ 38 BDSG); leave empty otherwise
 };
 
@@ -35,8 +36,7 @@ export function impressumMissing() {
     ['representing partners', COMPANY.representatives.length > 0],
     ['business address', COMPANY.address.length > 0],
     ['contact email', COMPANY.email],
-    ['phone or other direct contact', COMPANY.phone],
-    ['person responsible for content', COMPANY.contentResponsible],
+    ['phone or contact page', COMPANY.phone || COMPANY.contactPage],
   ]);
 }
 
