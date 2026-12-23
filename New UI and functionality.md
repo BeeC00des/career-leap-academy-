@@ -101,7 +101,10 @@ Secrets live only in `server/.env` (git-ignored) and in the Render and Vercel da
 | `APP_ENABLED` | — | `true` turns on the parked participant app's API. Default: off |
 | `TRUST_PROXY` | — | Number of proxies in front of the API: `2` on Render (Vercel + Render), `1` locally. Lets rate limits see each visitor's real IP |
 | `JWT_EXPIRES_IN` | — | Session length. Default `7d` |
-| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM` | — | Outgoing email. Not set up yet |
+| `SHEET_WEBHOOK_URL` | Live | Google Apps Script web-app URL (ends in `/exec`) that adds each submission to the Google Sheet and emails the team (§7) |
+| `SHEET_WEBHOOK_SECRET` | Live | Shared secret. Must equal the `SECRET` script property in Apps Script. A ready value is in `server/.env` (commented out) |
+| `NOTIFY_EMAILS` | Live | Comma-separated addresses that get an email for every submission. Kept only on Render, because the repo is public |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM` | — | Outgoing email for the parked app. Not set up. Render's free plan blocks SMTP ports, which is why submissions use the Google Sheet route |
 
 **Client** (Vercel → Settings → Environment Variables, or `client/.env`):
 
@@ -142,6 +145,7 @@ Secrets live only in `server/.env` (git-ignored) and in the Render and Vercel da
 Career-leap-V1/
 ├── package.json                   # root scripts: dev runs API + website together
 ├── render.yaml                    # Render service definition
+├── integrations/google-sheets/Code.gs  # Apps Script: submission → sheet row + team email
 ├── New UI and functionality.md    # this document
 ├── server/
 │   ├── .env.example               # template for server/.env
@@ -159,6 +163,7 @@ Career-leap-V1/
 │       ├── middleware/auth.js     # session cookie + requireAuth (parked)
 │       └── utils/
 │           ├── validateEmail.js   # email format + "can this domain receive mail?" check
+│           ├── sheetSync.js       # sends each submission to the Google Sheet / email script
 │           ├── email.js           # Nodemailer, with console fallback
 │           └── seed.js            # starter dashboard data per track (parked)
 └── client/
@@ -296,9 +301,44 @@ After submitting, the visitor sees a thank-you screen; from the waitlist one, th
 - Each email can appear once on the waitlist and once on the Info Session list. Submitting again updates the existing entry, so there are no duplicates, and the response never reveals whether someone was already listed.
 - `source` records which button the person came from (`header`, `hero`, `cta`, `footer`, `track-<id>`, `waitlist-done`), to show which calls to action work.
 - Spam protection: a hidden honeypot field silently discards bots, and each IP is limited to 10 submissions per 15 minutes.
-- No confirmation email is sent yet, because SMTP isn't set up.
+- No confirmation email goes to the person who signed up yet.
 
-**Viewing sign-ups:** Atlas → Browse Collections → `careerleap` → `waitlistentries`. Local test sign-ups land in `careerleap-dev` instead.
+### Google Sheet + team email
+
+Every submission is also:
+
+1. **added as a row to a Google Sheet**, in a **Waitlist** tab and an **Info Sessions** tab, with the columns *Submitted at, Name, Email, Career Track, Describes them, Question, Came from, Repeat submission*. Open it in Excel or download it with File → Download → Microsoft Excel (.xlsx);
+2. **emailed to everyone in `NOTIFY_EMAILS`**, with the details and a link to the sheet. Reply-To is set to the person who signed up, so replying answers them directly.
+
+```
+Visitor ──► POST /api/waitlist ──► MongoDB (always saved first)
+                    └─(after responding)──► Google Apps Script ──► Sheet row + email to NOTIFY_EMAILS
+```
+
+- **Why Google and not SMTP:** Render's free plan blocks outgoing SMTP ports, so emails are sent by Google over HTTPS. That's free, and needs no email-provider account.
+- **Reliability:** MongoDB is the source of truth. If Google is slow or down, the visitor still sees success; the server logs `[sheet] could not sync …`, and the entry is still in Atlas.
+- **Code:** `server/src/utils/sheetSync.js` (sender) and [integrations/google-sheets/Code.gs](integrations/google-sheets/Code.gs) (receiver). The receiver checks the shared secret, locks the sheet so two submissions at once can't collide, and stores values that start with `= + - @` as plain text, so they can't run as formulas when opened in Excel.
+- **Limits:** a regular Gmail account can email up to 100 recipients a day. With two recipients per submission, that's about 50 submissions a day before Google stops the emails; the sheet rows still get added. A Google Workspace account allows 1,500 a day.
+- **Locally**, the sheet and emails are off by default, so testing doesn't add rows to the real sheet or email the team.
+
+**One-time setup** (about 10 minutes, in the Google account that should own the sheet):
+
+1. Go to https://sheets.new and name the spreadsheet, for example **CareerLeap — Waitlist**.
+2. **Extensions → Apps Script.** Delete the sample code, paste in all of `integrations/google-sheets/Code.gs`, and save.
+3. **Project Settings (gear) → Script Properties → Add script property:** name `SECRET`, value = the `SHEET_WEBHOOK_SECRET` from `server/.env` (copy the part after `=`).
+4. Back in the editor, choose **`testSetup`** in the function menu and click **Run**. Approve the permissions; Google warns that the app isn't verified, so click *Advanced → Go to … (unsafe)*, which is normal for your own script. A "Setup Test" row appears in a new **Waitlist** tab, and a test email arrives in that Google account. Delete the test row afterwards.
+5. **Deploy → New deployment →** type **Web app**. Set *Execute as*: **Me**, *Who has access*: **Anyone**, then **Deploy**. Copy the **Web app URL**, which ends in `/exec`.
+6. **Render → careerleap-api → Environment:** add
+   - `SHEET_WEBHOOK_URL` = the URL from step 5
+   - `SHEET_WEBHOOK_SECRET` = the same secret as step 3
+   - `NOTIFY_EMAILS` = the team addresses, comma-separated
+
+   Then save; Render redeploys.
+7. Submit the live form once with your own email. The row and the email should arrive within a few seconds.
+
+**Changing the script later:** after editing it, use **Deploy → Manage deployments → Edit → Version: New version**. This keeps the same URL; a *New deployment* would create a new URL, which you'd then have to update on Render.
+
+**Viewing sign-ups:** the Google Sheet, or Atlas → Browse Collections → `careerleap` → `waitlistentries`. Local test sign-ups land in `careerleap-dev` instead.
 
 ---
 
@@ -441,8 +481,8 @@ Tokens are at the top of `client/src/styles.css`. The look is a clean fintech st
 
 **Recommended**
 
-- [ ] Email sending (Brevo or Resend SMTP) for confirmation emails to people who join, and a notification to the team for each new sign-up.
-- [ ] A simple way for the team to see and export sign-ups without opening Atlas, for example a protected CSV export.
+- [ ] **Google Sheet + team email:** complete the one-time setup in §7, then push.
+- [ ] Confirmation email to people who join. This could reuse the Apps Script, with `MailApp` sending to the visitor.
 - [ ] Custom domain on Vercel, for example a subdomain of `career-leap.academy`.
 - [ ] Atlas backups, or a paid tier with them, once real sign-ups accumulate.
 

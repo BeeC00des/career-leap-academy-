@@ -3,6 +3,7 @@ import rateLimit from 'express-rate-limit';
 import { TRACKS } from '../models/User.js';
 import WaitlistEntry, { SITUATIONS, WAITLIST_TYPES } from '../models/WaitlistEntry.js';
 import { checkSignupEmail, normalizeEmail } from '../utils/validateEmail.js';
+import { pushSubmission } from '../utils/sheetSync.js';
 
 const router = Router();
 const limiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 10, standardHeaders: true, legacyHeaders: false });
@@ -33,12 +34,27 @@ router.post('/', limiter, async (req, res, next) => {
 
     // Upsert so a repeat submission refreshes details instead of erroring (and never reveals
     // whether an email was already on the list).
-    await WaitlistEntry.findOneAndUpdate(
+    const now = new Date();
+    const result = await WaitlistEntry.findOneAndUpdate(
       { email, type },
-      { $set: { name, track, situation, message, source, consentAt: new Date() } },
-      { upsert: true, runValidators: true, setDefaultsOnInsert: true }
+      { $set: { name, track, situation, message, source, consentAt: now } },
+      { upsert: true, runValidators: true, setDefaultsOnInsert: true, includeResultMetadata: true }
     );
     res.status(201).json({ ok: true });
+
+    // After responding: copy to the Google Sheet and email the team. Never blocks or fails the
+    // visitor's submission — it's already safely in MongoDB.
+    pushSubmission({
+      type,
+      submittedAt: now.toISOString(),
+      name,
+      email,
+      track: TRACKS[track] || 'Not sure yet',
+      situation: situation === 'other' && !SITUATIONS[body.situation] ? '' : SITUATIONS[situation],
+      message,
+      source,
+      repeat: Boolean(result?.lastErrorObject?.updatedExisting),
+    }).catch((err) => console.error(`[sheet] could not sync ${type} submission:`, err.message));
   } catch (err) { next(err); }
 });
 

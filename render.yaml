@@ -24,6 +24,12 @@ services:
         sync: false   # paste your Atlas connection string in the dashboard
       - key: CLIENT_URL
         sync: false   # your Vercel URL, e.g. https://careerleap.vercel.app (used in reset-password emails)
+      - key: SHEET_WEBHOOK_URL
+        sync: false   # Google Apps Script web-app URL (…/exec)
+      - key: SHEET_WEBHOOK_SECRET
+        sync: false   # must match SECRET in integrations/google-sheets/Code.gs
+      - key: NOTIFY_EMAILS
+        sync: false   # comma-separated addresses that get an email per submission
       - key: SMTP_HOST
         sync: false
       - key: SMTP_PORT
