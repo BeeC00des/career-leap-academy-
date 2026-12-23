@@ -252,21 +252,40 @@ section { position: relative; }
   content: ""; position: absolute; right: -200px; top: -100px; width: 600px; height: 600px;
   background: linear-gradient(135deg, transparent 45%, rgba(255,255,255,.025) 45%, rgba(255,255,255,.025) 60%, transparent 60%);
 }
-.band-dark h2 { max-width: 22ch; margin-bottom: 48px; font-weight: 500; }
-.steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; position: relative; z-index: 1; }
-.step {
-  background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.08);
-  border-radius: var(--r-md); padding: 26px;
-  transition: background var(--dur-medium) var(--ease-standard), transform var(--dur-medium) var(--ease-standard);
+.band-dark h2 { max-width: 22ch; font-weight: 500; }
+
+/* How it works — a connected timeline. When it scrolls into view the rail draws left→right
+   and each step lights up as the line reaches it (Material emphasized-decelerate). */
+.how-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 32px; margin-bottom: 64px; position: relative; z-index: 1; flex-wrap: wrap; }
+.timeline { --step-gap: 360ms; list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 28px; position: relative; z-index: 1; }
+.timeline.reveal { opacity: 1; transform: none; }
+.tl-rail { position: absolute; left: 24px; right: calc(25% - 45px); top: 24px; height: 2px; background: rgba(255,255,255,.1); border-radius: 2px; overflow: hidden; }
+.tl-fill { position: absolute; inset: 0; background: linear-gradient(90deg, var(--brand-500), var(--brand-400)); transform: scaleX(0); transform-origin: left;
+  transition: transform calc(var(--step-gap) * 4) var(--ease-emph-decel) 120ms; }
+.timeline.in .tl-fill { transform: scaleX(1); }
+.tl-step { position: relative; }
+.tl-node {
+  width: 50px; height: 50px; border-radius: 14px; display: grid; place-items: center; position: relative;
+  background: var(--navy-800); border: 1px solid rgba(255,255,255,.14); color: rgba(255,255,255,.55);
+  box-shadow: 0 0 0 6px var(--navy-800);
+  opacity: 0; transform: scale(.7);
+  transition: opacity var(--dur-medium) var(--ease-emph-decel), transform var(--dur-long) var(--ease-emph-decel),
+              background var(--dur-medium) var(--ease-standard), border-color var(--dur-medium) var(--ease-standard), color var(--dur-medium) var(--ease-standard);
+  transition-delay: calc(var(--i) * var(--step-gap));
 }
-.step:hover { background: rgba(255,255,255,.07); transform: translateY(-2px); }
-.step .num {
-  font-size: 56px; font-weight: 600; line-height: 1; margin-bottom: 18px;
-  background: linear-gradient(180deg, rgba(255,255,255,.9), rgba(255,255,255,.15));
-  -webkit-background-clip: text; background-clip: text; color: transparent;
-}
-.step h4 { font-size: 16px; font-weight: 500; margin-bottom: 8px; }
-.step p { font-size: 13px; color: rgba(255,255,255,.6); }
+.tl-node::after { content: ""; position: absolute; inset: -1px; border-radius: inherit; border: 1px solid var(--brand-400); opacity: 0; }
+.timeline.in .tl-node { opacity: 1; transform: none; background: #0b4a60; border-color: rgba(63,166,178,.55); color: #fff; }
+.timeline.in .tl-node::after { animation: node-ping 900ms var(--ease-emph-decel) calc(var(--i) * var(--step-gap) + 150ms) 1 both; }
+@keyframes node-ping { 0% { opacity: .9; transform: scale(1); } 100% { opacity: 0; transform: scale(1.55); } }
+.tl-body { padding-top: 26px; opacity: 0; transform: translateY(14px);
+  transition: opacity var(--dur-long) var(--ease-emph-decel), transform var(--dur-long) var(--ease-emph-decel);
+  transition-delay: calc(var(--i) * var(--step-gap) + 120ms); }
+.timeline.in .tl-body { opacity: 1; transform: none; }
+.tl-num { color: rgba(255,255,255,.45); margin-right: 4px; font-variant-numeric: tabular-nums; }
+.tl-step h4 { font-size: 18px; font-weight: 600; margin-bottom: 10px; letter-spacing: -.01em; transition: color var(--dur-medium) var(--ease-standard); }
+.tl-step p { font-size: 14px; line-height: 1.6; color: rgba(255,255,255,.66); max-width: 30ch; }
+.tl-step:hover .tl-node { background: var(--brand-500); border-color: var(--brand-500); transform: translateY(-3px); transition-delay: 0s; }
+.tl-step:hover h4 { color: var(--brand-400); }
 
 /* Tracks */
 .tracks-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px; }
@@ -373,7 +392,6 @@ section { position: relative; }
 .reveal.in { opacity: 1; transform: none; }
 .reveal.in:hover { transition-delay: 0s; }
 .track.reveal.in:hover, .track.reveal.in:focus-visible { transform: translateY(-6px); }
-.step.reveal.in:hover { transform: translateY(-2px); }
 .quote.reveal.in:hover { transform: translateY(-2px); }
 
 /* Page-load entrance for the hero */
@@ -392,6 +410,8 @@ section { position: relative; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
   .reveal { opacity: 1; transform: none; }
+  .tl-node, .tl-body { opacity: 1; transform: none; }
+  .tl-fill, .tl-step::before { transform: none !important; }
   html { scroll-behavior: auto; }
 }
 
@@ -720,8 +740,11 @@ section { position: relative; }
 
 /* 04 How it works */
 .step-label { font-size: 11px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--brand-400); margin-bottom: 8px; }
-.loop { display: flex; align-items: center; gap: 14px; margin-top: 44px; font-size: 18px; font-weight: 500; position: relative; z-index: 1; }
-.loop svg { width: 18px; height: 18px; color: var(--brand-400); }
+.loop { display: inline-flex; align-items: center; gap: 4px; padding: 6px; border-radius: 999px; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.1); font-size: 15px; font-weight: 500; position: relative; z-index: 1; }
+.loop-item { display: inline-flex; align-items: center; gap: 4px; }
+.loop svg { width: 15px; height: 15px; color: rgba(255,255,255,.35); }
+.loop-word { padding: 7px 16px; border-radius: 999px; color: rgba(255,255,255,.7); animation: loop-on 6s var(--ease-standard) infinite; animation-delay: calc(var(--k) * 2s); }
+@keyframes loop-on { 0%, 30% { background: var(--brand-500); color: #fff; } 36%, 100% { background: transparent; color: rgba(255,255,255,.7); } }
 
 /* 05 Tracks */
 .track-purpose { margin-top: 8px; font-size: 15px; color: var(--ink-2); }
@@ -785,13 +808,13 @@ textarea.input { height: auto; min-height: 96px; padding: 12px 14px; line-height
 .legal-missing { background: #fbf3e2; color: #9a6a0c; padding: 0 4px; border-radius: 4px; font-size: .92em; }
 .legal-nav { align-items: center; gap: 14px; }
 .nav-login svg { margin-right: 4px; }
-.draft-tag { margin-left: 6px; font-size: 10px; letter-spacing: .08em; text-transform: uppercase; background: #fbf3e2; color: #9a6a0c; padding: 1px 6px; border-radius: 999px; }
 
 /* ---------- Responsive ---------- */
 @media (max-width: 1100px) {
   .kpis { grid-template-columns: repeat(2, 1fr); }
   .row-3 { grid-template-columns: 1fr 1fr; }
-  .steps { grid-template-columns: repeat(2, 1fr); }
+  .timeline { grid-template-columns: repeat(2, 1fr); row-gap: 44px; }
+  .tl-rail { display: none; }
   /* Hero cards: below 1100px the column is too narrow for the layered cards (the Status card
      covered the job title), so stack them. The pill in the task box already shows "In Review". */
   .hero-visual { height: auto; }
@@ -841,7 +864,20 @@ textarea.input { height: auto; min-height: 96px; padding: 12px 14px; line-height
 @media (max-width: 600px) {
   .container { padding: 0 16px; }
   .section, .band-dark { padding: 72px 0; }
-  .steps, .kpis, .row-3 { grid-template-columns: 1fr; }
+  .kpis, .row-3 { grid-template-columns: 1fr; }
+  /* Phones: vertical timeline, rail down the left */
+  .timeline { grid-template-columns: 1fr; row-gap: 0; }
+  .tl-rail { display: none; }
+  /* one connector per step, drawn in sequence */
+  .tl-step:not(:last-child)::before {
+    content: ""; position: absolute; left: 24px; top: 56px; bottom: 6px; width: 2px; border-radius: 2px;
+    background: linear-gradient(var(--brand-500), var(--brand-400)); transform: scaleY(0); transform-origin: top;
+    transition: transform var(--step-gap) var(--ease-emph-decel) calc(var(--i) * var(--step-gap) + 200ms);
+  }
+  .timeline.in .tl-step::before { transform: scaleY(1); }
+  .tl-step { display: grid; grid-template-columns: 50px 1fr; gap: 18px; padding-bottom: 32px; }
+  .tl-body { padding-top: 2px; }
+  .how-head { margin-bottom: 40px; }
   .pilot-stats dd { font-size: 32px; }
   .pilot-stats div + div { padding-left: 16px; }
   .footer-grid { grid-template-columns: 1fr 1fr; }

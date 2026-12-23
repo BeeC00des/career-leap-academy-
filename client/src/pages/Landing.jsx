@@ -10,6 +10,7 @@ import { DIFFERENT, LINKS, PILOT, STEPS, TESTIMONIALS, TRACKS } from '../data/co
 const WAITLIST = '/waitlist';
 const INFO_SESSION = '/info-session';
 const ABOUT = LINKS.about || '#about';
+const STEP_ICONS = ['compass', 'tasks', 'message', 'award'];
 
 function useReveal() {
   useEffect(() => {
@@ -201,23 +202,36 @@ export default function Landing() {
       </div>
 
       {/* 04 — HOW IT WORKS */}
-      <section className="band-dark" id="how">
+      <section className="band-dark how" id="how">
         <div className="container">
-          <span className="eyebrow light">How the simulation works</span>
-          <h2 className="h2 reveal">How the CareerLeap workplace simulation works.</h2>
-          <div className="steps">
+          <div className="how-head">
+            <div>
+              <span className="eyebrow light">How the simulation works</span>
+              <h2 className="h2 reveal">How the CareerLeap workplace simulation works.</h2>
+            </div>
+            <div className="loop reveal" aria-label="Do, Review, Improve" style={{ '--i': 1 }}>
+              {['Do', 'Review', 'Improve'].map((w, k) => (
+                <span className="loop-item" key={w} style={{ '--k': k }}>
+                  {k > 0 && <Icon name="arrowRight" />}<span className="loop-word">{w}</span>
+                </span>
+              ))}
+            </div>
+          </div>
+          <ol className="timeline reveal">
+            <span className="tl-rail" aria-hidden="true"><span className="tl-fill" /></span>
             {STEPS.map((s, i) => (
-              <div className="step reveal" key={s.title} style={{ '--i': i }}>
-                <div className="num">{i + 1}</div>
-                <div className="step-label">{s.label}</div>
-                <h4>{s.title}</h4>
-                <p>{s.text}</p>
-              </div>
+              <li className="tl-step" key={s.title} style={{ '--i': i }}>
+                <div className="tl-node" aria-hidden="true">
+                  <Icon name={STEP_ICONS[i]} size={20} />
+                </div>
+                <div className="tl-body">
+                  <div className="step-label"><span className="tl-num">{String(i + 1).padStart(2, '0')}</span> {s.label}</div>
+                  <h4>{s.title}</h4>
+                  <p>{s.text}</p>
+                </div>
+              </li>
             ))}
-          </div>
-          <div className="loop reveal" aria-label="Do, Review, Improve">
-            <span>Do</span><Icon name="arrowRight" /><span>Review</span><Icon name="arrowRight" /><span>Improve</span>
-          </div>
+          </ol>
         </div>
       </section>
 

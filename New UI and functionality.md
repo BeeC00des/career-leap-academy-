@@ -300,7 +300,7 @@ The Privacy Policy covers everything Art. 13 GDPR requires:
 - no automated decisions
 - how changes are handled
 
-**No placeholders go live.** The facts live in `client/src/data/legal.js`. A page is published only when every fact it needs is filled in. Until then it shows only at `npm run dev`, with a draft banner, and in production it is hidden and redirects to `/`.
+**No placeholders go live.** The facts live in `client/src/data/legal.js`. A page is published only when every fact it needs is filled in. Until then it isn't linked anywhere, in development or production. In development you can still open it by URL (`/privacy`, `/impressum`) to review it with a draft banner. In production that URL redirects to `/`.
 
 | Requirement area | Final content | Status |
 |---|---|---|
@@ -490,7 +490,10 @@ Tokens are at the top of `client/src/styles.css`. The palette is the original de
 
 - **Hero:** text and CTAs on the left; layered cards on the right showing the simulation loop. On phones the cards stack.
 - **Overlapping white card:** holds the editorial Career Gap section.
-- **Navy band:** numbered steps whose large numerals fade out.
+- **Navy band (How it works):** a connected timeline.
+  - When it scrolls into view, a teal line draws from step 1 to step 4, and each step's icon and text appear as the line reaches it.
+  - A "Do → Review → Improve" pill highlights each word in turn, on a loop.
+  - On phones the timeline runs vertically.
 - **Track cards:** 2×2, one featured in teal, with an arrow that turns on hover.
 - **Editorial list:** sticky heading on the left, divided list on the right.
 - **Pilot figures:** three equal-weight numbers between hairlines.

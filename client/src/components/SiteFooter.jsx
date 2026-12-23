@@ -2,12 +2,13 @@ import { Link } from 'react-router-dom';
 import Logo from './Logo.jsx';
 import Icon from './Icon.jsx';
 import { LINKS, SOCIALS } from '../data/content.js';
-import { LEGAL_PAGES, isPublished, isReachable } from '../data/legal.js';
+import { LEGAL_PAGES, isPublished } from '../data/legal.js';
 
 /** Site footer, shared by the homepage and the policy pages. Links use "/#…" so they work from any page. */
 export default function SiteFooter() {
   const about = LINKS.about || '/#about';
-  const legal = LEGAL_PAGES.filter(isReachable);
+  // Only finished pages are linked. Drafts stay reachable by URL in local dev (see data/legal.js).
+  const legal = LEGAL_PAGES.filter(isPublished);
   return (
     <footer className="footer">
       <div className="container">
@@ -41,7 +42,6 @@ export default function SiteFooter() {
                 {legal.map((p) => (
                   <li key={p.path}>
                     <Link to={p.path}>{p.label}</Link>
-                    {!isPublished(p) && <span className="draft-tag">draft</span>}
                   </li>
                 ))}
               </ul>
