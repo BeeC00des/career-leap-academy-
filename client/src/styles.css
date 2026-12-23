@@ -224,7 +224,9 @@ section { position: relative; }
 
 /* Overlap feature card */
 .overlap { margin-top: -40px; position: relative; z-index: 2; }
-.overlap-bg { background: linear-gradient(to bottom, var(--bg) 0, var(--bg) 40%, var(--surface) 40%); }
+/* The card straddles the hero colour and the white below it, then gets a full section's breathing
+   room before the dark band (it used to sit flush on it, clipping its edge and shadow). */
+.overlap-bg { background: linear-gradient(to bottom, var(--bg) 0, var(--bg) 140px, var(--surface) 140px); padding-bottom: 100px; }
 .feature-card {
   background: var(--surface); border-radius: var(--r-xl);
   box-shadow: var(--shadow-md); border: 1px solid var(--line);
@@ -670,6 +672,12 @@ textarea.input { height: auto; min-height: 96px; padding: 12px 14px; line-height
   .kpis { grid-template-columns: repeat(2, 1fr); }
   .row-3 { grid-template-columns: 1fr 1fr; }
   .steps { grid-template-columns: repeat(2, 1fr); }
+  /* Hero cards: below 1100px the column is too narrow for the layered cards (the Status card
+     covered the job title), so stack them. The pill in the task box already shows "In Review". */
+  .hero-visual { height: auto; }
+  .mock-card.mock-main, .mock-card.mock-float { position: relative; left: auto; right: auto; top: auto; bottom: auto; width: 100%; }
+  .mock-card.mock-accent { display: none; }
+  .mock-card.mock-float { margin-top: 12px; box-shadow: var(--shadow-md); }
   .footer-grid { grid-template-columns: 1fr 1fr 1fr; }
   .footer-grid > :first-child { grid-column: 1 / -1; }
 }
@@ -682,11 +690,10 @@ textarea.input { height: auto; min-height: 96px; padding: 12px 14px; line-height
   .mobile-menu a { padding: 10px 0; font-size: 15px; }
   .mobile-menu .btn { margin-top: 8px; }
   .hero-grid { grid-template-columns: 1fr; }
-  .hero-visual { height: 420px; max-width: 460px; width: 100%; margin: 0 auto; }
+  .hero-visual { max-width: 460px; width: 100%; margin: 0 auto; }
   .feature-top { grid-template-columns: 1fr; }
   .feature-top p { justify-self: start; }
   .feature-card { padding: 36px 24px; }
-  .tracks-grid, .testimonials { grid-template-columns: 1fr; }
   .feature-card.gap, .why, .pilot { grid-template-columns: 1fr; gap: 28px; }
   .why-head { position: static; }
   .cta { grid-template-columns: 1fr; padding: 40px 28px; }
@@ -706,6 +713,9 @@ textarea.input { height: auto; min-height: 96px; padding: 12px 14px; line-height
   .user-btn .nm, .user-btn > svg { display: none; }
   .user-btn { padding: 4px; }
 }
+@media (max-width: 700px) {
+  .tracks-grid, .testimonials { grid-template-columns: 1fr; }
+}
 @media (max-width: 600px) {
   .container { padding: 0 16px; }
   .section, .band-dark { padding: 72px 0; }
@@ -713,9 +723,7 @@ textarea.input { height: auto; min-height: 96px; padding: 12px 14px; line-height
   .pilot-stats dd { font-size: 32px; }
   .pilot-stats div + div { padding-left: 16px; }
   .footer-grid { grid-template-columns: 1fr 1fr; }
-  /* Stack the hero cards on phones so none of them covers the task flow. */
-  .hero-visual { height: auto; max-width: none; }
-  .mock-card.mock-main, .mock-card.mock-float { position: relative; left: auto; right: auto; top: auto; bottom: auto; width: 100%; }
-  .mock-card.mock-accent { display: none; }
-  .mock-card.mock-float { margin-top: 12px; box-shadow: var(--shadow-md); }
+  .hero-visual { max-width: none; }
+  .feature-card { padding: 28px 20px; }
+  .overlap-bg { padding-bottom: 72px; }
 }
