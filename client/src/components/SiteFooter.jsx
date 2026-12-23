@@ -1,7 +1,6 @@
 import { Link } from 'react-router-dom';
 import Logo from './Logo.jsx';
 import Icon from './Icon.jsx';
-import InfoSessionQuick from './InfoSessionQuick.jsx';
 import { LINKS, SOCIALS } from '../data/content.js';
 import { LEGAL_PAGES, isPublished } from '../data/legal.js';
 
@@ -17,7 +16,7 @@ export default function SiteFooter() {
           <div>
             <Logo />
             <p className="tagline">CareerLeap is a Germany-based workplace-simulation and career development academy helping people move from learning skills to practising professional work and building evidence they can explain to employers.</p>
-            <InfoSessionQuick source="footer" variant="footer" />
+            <Link to="/info-session?source=footer" className="btn btn-primary footer-cta"><Icon name="calendar" size={16} /> Request an Info Session</Link>
           </div>
           <div>
             <h5>Explore</h5>
